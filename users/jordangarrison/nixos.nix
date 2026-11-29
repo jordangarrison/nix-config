@@ -35,6 +35,7 @@ in {
       spotify.enable = lib.mkEnableOption "Spotify music";
       obs.enable = lib.mkEnableOption "OBS Studio";
       obsidian.enable = lib.mkEnableOption "Obsidian and Logseq note-taking";
+      trilium.enable = lib.mkEnableOption "Trilium Notes desktop client";
       todoist.enable = lib.mkEnableOption "Todoist task manager";
       calibre.enable = lib.mkEnableOption "Calibre e-book manager";
       nextcloud.enable = lib.mkEnableOption "Nextcloud client";

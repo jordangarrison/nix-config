@@ -26,6 +26,68 @@ nix run .#deploy-always-on -- --no-mac
 Options precede the optional flake argument. `--build-only` always stays local,
 regardless of whether `--no-mac` is supplied.
 
+## Deploy from T3 Code or jagpi
+
+An endeavour activation can restart `t3code.service` and the
+`jagpi-default.service` user daemon. A deploy started inside either service can
+be killed before deploy-rs confirms activation, causing a rollback. Keep repo
+work (edits, builds, PRs, merges, DNS) in T3 subthreads; move **activation** to a
+detached herdr-core terminal on endeavour. This includes deploy-rs,
+`deploy-always-on`, local `nh os test` / `nh os switch`, and fleet deploys
+controlled from endeavour.
+
+Identify the session without dumping environment values or process arguments:
+
+```bash
+test -n "${T3CODE_THREAD_ID:-}" && echo 'T3 Code session'
+cat /proc/self/cgroup
+```
+
+On endeavour, T3 tools inherit `T3CODE_THREAD_ID` and the cgroup
+`/system.slice/t3code.service`. The jagpi daemon runs in
+`/user.slice/user-1000.slice/user@1000.service/app.slice/jagpi-default.service`;
+check the tool's cgroup or its ancestors' `/proc/<pid>/cgroup` if needed. These
+are observed service boundaries, not a guessed ACP environment flag. If the
+session's lifetime is unclear, use the detached path.
+
+After obtaining permission for live tests, launch from the repository root
+on endeavour (choose a fresh terminal name for each attempt):
+
+```bash
+checkout=$(pwd -P)
+~/.local/bin/hc run --bg --keep --no-parent --outlive-parent \
+  --name nix-deploy --cwd "$checkout" -- bash -lc '
+    nix run .#deploy-always-on
+    rc=$?
+    printf "\nDEPLOY_EXIT=%s\n" "$rc"
+    exit "$rc"
+  '
+```
+
+The terminal owns a PTY, so the wrapper remains attended: Jordan attaches with
+`~/.local/bin/hc attach nix-deploy`, inspects services after testing, and answers
+the switch gate only after explicit approval. Detach with **Ctrl+\\**. For manual
+deploy-rs or `nh`, run the corresponding commands from this runbook in such a
+terminal, preserving **build → test → approval → switch**, the immutable
+snapshot, and `--no-nom` on every `nh` build/test/switch. `--yolo` does not waive
+activation approval or the wrapper's gate.
+
+`hc` is self-managed outside Nix ([ADR 007](../adr/007-herdr-core-outside-nix.md)).
+The flags above remove the parent-lifetime dependency; `--keep` recovers a lost
+program with a shell, **not by replaying a deploy**. Never run `hc server stop`
+or restart the core during deployment. If the core is unavailable, stop and
+report the blocker rather than deploying in the agent's shell.
+
+Record the terminal ID/name and checkout before disconnecting; retain the
+checkout until the command finishes. After T3/jagpi reconnects, inspect
+`~/.local/bin/hc read --lines 100 nix-deploy` for the exit marker and result;
+check target services before calling it successful. Save that output to a
+private log outside the repo, or have the terminal report with `jagpi notify`
+using the requesting worker's instance and ID. A lost connection or recovery
+shell is not success: inspect the target and rollback state before any retry.
+Reload the T3 session to resume repo work; do not launch a second deploy merely
+because the first agent disappeared.
+
 ## Fleet and transport
 
 | Node | SSH destination | Why included |

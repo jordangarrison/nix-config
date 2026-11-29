@@ -412,6 +412,7 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
+            ./modules/trilium-overlay.nix
             ./modules/zed-extensions-overlay.nix
             ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
@@ -590,6 +591,7 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
+            ./modules/trilium-overlay.nix
             ./modules/zed-extensions-overlay.nix
             ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
@@ -793,6 +795,7 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
+            ./modules/trilium-overlay.nix
             ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
@@ -862,6 +865,7 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
+            ./modules/trilium-overlay.nix
             ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix

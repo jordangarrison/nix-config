@@ -6,10 +6,17 @@ let
   server = cfg.services.trilium-server;
   service = cfg.systemd.services.trilium-server;
   proxy = cfg.services.nginx.virtualHosts."trilium.jordangarrison.dev";
-  hasDesktop = home: lib.any (p: lib.getName p == "trilium-desktop") home.home.packages;
+  desktopPackages = home: lib.filter (p: lib.getName p == "trilium-desktop") home.home.packages;
+  hasDesktop = home: desktopPackages home != [ ];
+  currentDesktop = home: lib.all (p: p.version == server.package.version) (desktopPackages home);
   linuxHome = name: flake.nixosConfigurations.${name}.config.home-manager.users.jordangarrison;
   results = {
     enabled = server.enable;
+    currentServerVersion = server.package.version == "0.108.0";
+    matchingLinuxDesktopVersions = lib.all (name: currentDesktop (linuxHome name)) [
+      "endeavour" "discovery" "opportunity"
+    ];
+    matchingMacDesktopVersion = currentDesktop flake.darwinConfigurations.H952L3DPHH.config.home-manager.users."jordan.garrison";
     loopbackOnly = server.host == "127.0.0.1";
     separatePort = server.port == 8085;
     authenticated = !server.noAuthentication;

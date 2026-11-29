@@ -988,6 +988,9 @@ in
       # cannot reliably type into Niri clients and can also prevent copying.
       ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wtype ]
     )
+    ++ lib.optionals (userApps.trilium.enable or false) [
+      trilium-desktop
+    ]
     ++ lib.optionals (userApps.todoist.enable or false) [
       todoist
     ]

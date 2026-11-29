@@ -360,6 +360,13 @@
         inherit (self.nixosConfigurations.endeavour) pkgs config;
       };
 
+      checks.x86_64-linux.trilium-module =
+        self.nixosConfigurations.endeavour.pkgs.runCommand "trilium-module-tests" {
+          results = builtins.toJSON (import ./tests/trilium-module.nix { flake = self; });
+        } ''
+          printf '%s\n' "$results" > "$out"
+        '';
+
       checks.x86_64-linux.maple-module =
         self.nixosConfigurations.endeavour.pkgs.runCommand "maple-module-tests" {
           results = builtins.toJSON (import ./tests/maple-module.nix { flake = self; });
@@ -454,6 +461,7 @@
             ./modules/nixos/jellyfin.nix
             ./modules/nixos/home-assistant.nix
             ./modules/nixos/forgejo.nix
+            ./modules/nixos/trilium.nix
             ./modules/nixos/forgejo-runner.nix
             ./modules/nixos/virtualization.nix
             ./modules/nixos/freerdp.nix
@@ -491,6 +499,7 @@
                   signal.enable = true;
                   obs.enable = true;
                   obsidian.enable = true;
+                  trilium.enable = true;
                   todoist.enable = true;
                   nextcloud.enable = true;
                   deskflow.enable = true;
@@ -636,6 +645,7 @@
                   signal.enable = true;
                   obs.enable = true;
                   obsidian.enable = true;
+                  trilium.enable = true;
                   todoist.enable = true;
                   nextcloud.enable = true;
                   codex.enable = true;
@@ -822,6 +832,7 @@
                 enable = true;
                 username = "jordangarrison";
                 homeDirectory = "/home/jordangarrison";
+                apps.trilium.enable = true;
                 # Disabled Nov 18: Hex holds the mic and blocks Handy.
                 apps.hex.enable = false;
               };
@@ -880,6 +891,7 @@
                   username = "jordan.garrison";
                   homeDirectory = "/Users/jordan.garrison";
                   userApps = {
+                    trilium.enable = true;
                     grok-bot.enable = true;
                     # Same llm-agents release as the other hosts. Do not add the
                     # Homebrew cask; its updater would drift ahead of the server.

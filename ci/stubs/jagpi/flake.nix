@@ -93,6 +93,14 @@
               type = (pkgs.formats.json { }).type;
               default = { };
             };
+            workers.platform = lib.mkOption {
+              type = lib.types.nullOr (
+                lib.types.addCheck (lib.types.strMatching "[a-z][a-z0-9]*(-[a-z0-9]+)*") (
+                  name: builtins.stringLength name <= 49
+                )
+              );
+              default = null;
+            };
             memory.caps.projects = lib.mkOption {
               type = lib.types.attrsOf (lib.types.ints.between 1 9007199254740991);
               default = { };
@@ -135,6 +143,11 @@
                   }";
                   inherit (plugin) options;
                 }) cfg.providers;
+              }
+              // lib.optionalAttrs (cfg.workers.platform != null) {
+                workers = (cfg.settings.workers or { }) // {
+                  inherit (cfg.workers) platform;
+                };
               }
               // lib.optionalAttrs (cfg.memory.caps.projects != { }) {
                 memory.caps.projects = cfg.memory.caps.projects;

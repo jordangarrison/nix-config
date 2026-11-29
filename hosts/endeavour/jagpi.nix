@@ -23,6 +23,8 @@
   services.jagpi = {
     enable = true;
     instance = "default";
+    # New workers start as T3 Code threads; existing hc workers are unaffected.
+    workers.platform = "t3code";
     memory.caps.projects.agentic-blue-team = 4000;
 
     # T3 launches the upstream wrapper against this same user daemon.

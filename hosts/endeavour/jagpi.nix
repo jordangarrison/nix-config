@@ -28,6 +28,8 @@
     # T3 launches the upstream wrapper against this same user daemon.
     # Requires a jagpi input with services.jagpi.acp.enable; see the T3 runbook.
     acp.enable = true;
+    # Opt in to the loopback-only, session-scoped T3 Code MCP bridge (jagpi #88).
+    settings.acp.t3Mcp = true;
 
     # The herdr the TUI uses, so the daemon's workers talk to the same server.
     herdr.package = config.programs.herdr.package;

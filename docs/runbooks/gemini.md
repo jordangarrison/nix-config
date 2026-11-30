@@ -12,6 +12,8 @@ agentsview require it, so neither writes a fallback store on the root disk.
   bind-mounted at `/var/lib/maple`. See [Maple](maple.md).
 - `/mnt/gemini/agentsview`: agentsview's database and derived session data,
   owned by `jordangarrison:users`, mode `0700` (systemd tmpfiles).
+- `/mnt/gemini/backups/trilium`: private Trilium SQLite snapshots. Live data
+  and Trilium's built-in backups stay at `/var/lib/trilium` on the NVMe.
 
 ## One-time agentsview cutover
 
@@ -74,15 +76,76 @@ old configuration and old data path. Do not rsync a live database backwards.
 New sessions indexed after cutover are not part of the retained original copy.
 No cleanup command is provided: deleting the old copy is a separate decision.
 
+## Trilium backups and restore
+
+`trilium-backup.timer` runs at **04:00 host-local time** and catches up after
+missed timer events. The service takes an online SQLite snapshot without
+stopping Trilium. It skips with a journal warning if Gemini is not mounted;
+Trilium keeps running. Each UTC timestamp directory has a standalone
+`document.db` published only after `PRAGMA integrity_check` returns `ok`.
+Retention keeps the newest snapshot of each of the latest **14 UTC dates**
+with backups, then one per **8 older ISO weeks** with backups. Multiple runs
+on one date do not consume multiple daily slots. The directory is mode `0700`
+and databases are mode `0600`, owned by `trilium`. These are database-only
+backups, not copies of the service config or session secret.
+
+```sh
+findmnt -o TARGET,SOURCE,FSTYPE,UUID /mnt/gemini
+sudo systemctl start trilium-backup.service
+journalctl -u trilium-backup.service --since today
+systemctl list-timers trilium-backup.timer
+```
+
+A skipped run exits successfully; look for `Saved Trilium backup` in the journal
+and check the snapshot exists. If Gemini fills or a snapshot fails validation,
+no older backups are pruned. Ignore `.pending.*` directories left by an abrupt
+shutdown; they are not backups.
+
+**Restore only with approval.** A restore discards changes since the selected
+snapshot. Verify Gemini's UUID above. Select a timestamp and stage its database
+on the NVMe before stopping anything. Stop if any command fails or the check
+does not print `ok`:
+
+```sh
+backup='/mnt/gemini/backups/trilium/<timestamp>/document.db'  # substitute the timestamp
+staged=$(sudo mktemp /var/lib/trilium/.restore.XXXXXXXX)
+sudo install -m 0600 -o trilium -g trilium "$backup" "$staged"
+sudo sqlite3 -readonly "$staged" 'PRAGMA integrity_check;'
+```
+
+Stop `trilium-backup.timer` and `trilium-server.service` and wait for any
+running `trilium-backup.service` to finish. With both services stopped, keep
+the current `document.db` and any `document.db-wal` and `document.db-shm`
+together in a private recovery directory on the NVMe. Move the staged file
+into place. Do not leave old WAL/SHM files next to the restored database:
+
+```sh
+live=/var/lib/trilium
+previous=$(sudo mktemp -d "$live/.pre-restore.XXXXXXXX")
+sudo mv "$live/document.db" "$previous/"
+for sidecar in "$live/document.db-wal" "$live/document.db-shm"; do
+  if sudo test -e "$sidecar"; then sudo mv "$sidecar" "$previous/"; fi
+done
+sudo mv "$staged" "$live/document.db"
+sudo systemctl start trilium-server.service
+```
+
+Verify Trilium loads and the expected notes are present, then restart
+`trilium-backup.timer`. Keep the recovery directory until Jordan approves
+cleanup. To undo the restore, stop Trilium and the timer again, wait for the
+backup service, move the restored database and its sidecars aside together,
+then move the retained original database and its sidecars back. Start Trilium,
+verify it, then restart the timer.
+
 ## Usage
 
 ```sh
 df -h /mnt/gemini
-sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview
+sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview /mnt/gemini/backups/trilium
 ```
 
 Revisit Maple's telemetry volume if its state passes about **150 GB**, leaving
-room for agentsview and filesystem overhead. Neither service has a disk quota.
+room for agentsview, Trilium snapshots, and filesystem overhead. None has a disk quota.
 If Gemini fills, database/checkpoint writes can fail; do not delete live
 ClickHouse or SQLite files. Stop the affected service and plan recovery with
 Jordan. Removing configuration does not remove data.

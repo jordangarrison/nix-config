@@ -10,6 +10,7 @@ let
   offsite = cfg.services.restic.backups.trilium;
   check = cfg.services.restic.backups.trilium-check;
   backupUnit = cfg.systemd.services.restic-backups-trilium;
+  staging = "/var/lib/restic-staging/trilium";
   checkUnit = cfg.systemd.services.restic-backups-trilium-check;
   proxy = cfg.services.nginx.virtualHosts."trilium.jordangarrison.dev";
   desktopPackages = home: lib.filter (p: lib.getName p == "trilium-desktop") home.home.packages;
@@ -40,8 +41,12 @@ let
       && timer.timerConfig.OnCalendar == "*-*-* 04:00:00"
       && timer.timerConfig.Persistent;
     dedicatedUser = service.serviceConfig.User == "trilium" && service.serviceConfig.Group == "trilium";
-    offsiteOnlyStagesSnapshot = offsite.paths == [ "/var/cache/restic-backups-trilium/snapshot" ]
-      && offsite.backupPrepareCommand != null && offsite.backupCleanupCommand != null;
+    offsiteOnlyStagesSnapshot = offsite.paths == [ staging ]
+      && !(lib.hasPrefix "${backupUnit.environment.RESTIC_CACHE_DIR}/" staging)
+      && offsite.backupPrepareCommand != null && offsite.backupCleanupCommand != null
+      && lib.elem "d ${staging} 0700 root root -" cfg.systemd.tmpfiles.rules;
+    offsiteVerifiesUploadedFiles = lib.hasInfix "ls --json" backupUnit.postStart
+      && lib.hasInfix "latest ${staging}/document.db ${staging}/note-count" backupUnit.postStart;
     offsitePrivate = backupUnit.serviceConfig.CacheDirectoryMode == "0700"
       && backupUnit.serviceConfig.ReadOnlyPaths == [ "-${server.dataDir}" ]
       && lib.all (unit: unit.serviceConfig.User == "root" && unit.serviceConfig.UMask == "0077"

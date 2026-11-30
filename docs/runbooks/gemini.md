@@ -16,6 +16,8 @@ agentsview require it, so neither writes a fallback store on the root disk.
   owned by `jordangarrison:users`, mode `0700` (systemd tmpfiles).
 - `/mnt/gemini/backups/trilium`: private Trilium SQLite snapshots. Live data
   and Trilium's built-in backups stay at `/var/lib/trilium` on the NVMe.
+- `/mnt/gemini/backups/forgejo`: the newest seven Forgejo dumps, private to
+  `forgejo`. Live data stays at `/var/lib/forgejo` on the NVMe.
 
 ## One-time agentsview cutover
 
@@ -139,11 +141,71 @@ backup service, move the restored database and its sidecars aside together,
 then move the retained original database and its sidecars back. Start Trilium,
 verify it, then restart the timer.
 
+## Forgejo dumps and restore
+
+`forgejo-dump.timer` still runs at **04:31 host-local time**. If Gemini is
+missing, the dump fails without writing a fallback to the NVMe. The service
+publishes a `.tar.zst` only after Forgejo exits successfully and the compressed
+archive passes `zstd -t`. It then keeps the newest seven successful archives
+by count. Ignore `.pending.*` directories left by an abrupt shutdown.
+
+```sh
+findmnt -o TARGET,SOURCE,FSTYPE,UUID /mnt/gemini
+systemctl list-timers forgejo-dump.timer
+journalctl -u forgejo-dump.service --since today
+sudo ls -lh /mnt/gemini/backups/forgejo
+```
+
+Look for `Saved Forgejo dump` in the journal and check that the run completed
+successfully. The old NVMe dumps at `/var/lib/forgejo/dump` are not migrated
+or pruned by this configuration. Gemini is a local copy, not off-site backup.
+
+**Restore only with approval.** Restoring a dump discards changes after that
+point. Use the Forgejo version that produced the dump, then upgrade separately.
+Verify the Gemini UUID above. Extract the selected archive into a private
+staging directory on the NVMe. The archive contains secrets, so do not print
+or share its contents. Stop if any command fails or SQLite does not print `ok`:
+
+```sh
+archive='/mnt/gemini/backups/forgejo/<filename>.tar.zst'  # substitute the filename
+staged=$(sudo mktemp -d /var/lib/.forgejo-restore.XXXXXXXX)
+sudo tar --zstd --extract --file="$archive" --directory="$staged" --no-same-owner
+sudo test -d "$staged/repos" && sudo test -d "$staged/data" && sudo test -d "$staged/custom"
+sudo /bin/sh -c 'sqlite3 -batch -bail "$1/restored.db" < "$1/forgejo-db.sql"' sh "$staged"
+sudo sqlite3 -readonly "$staged/restored.db" 'PRAGMA integrity_check;'
+```
+
+Stop `forgejo-dump.timer`, wait for any active `forgejo-dump.service` to finish,
+then stop `forgejo.service`. Keep the current `data`, `repositories`, and
+`custom` directories together in a private recovery directory. Move the staged
+directories into place. Use the database imported from `forgejo-db.sql`, not a
+raw SQLite file that may also be in the archive. Keep the Nix configuration as
+the source for `app.ini`; NixOS regenerates it from the declared configuration
+and the private files under `custom/conf`.
+
+```sh
+live=/var/lib/forgejo
+previous=$(sudo mktemp -d /var/lib/.forgejo-pre-restore.XXXXXXXX)
+sudo mv "$live/data" "$live/repositories" "$live/custom" "$previous/"
+sudo mv "$staged/data" "$staged/custom" "$live/"
+sudo mv "$staged/repos" "$live/repositories"
+sudo rm -f -- "$live/data/forgejo.db" "$live/data/forgejo.db-wal" "$live/data/forgejo.db-shm" "$live/data/forgejo.db-journal"
+sudo install -m 0600 -o forgejo -g forgejo "$staged/restored.db" "$live/data/forgejo.db"
+sudo chown -R forgejo:forgejo "$live/data" "$live/repositories" "$live/custom"
+sudo systemctl start forgejo.service
+```
+
+Verify sign-in, a repository clone, and an LFS download before restarting
+`forgejo-dump.timer`. To roll back, stop the timer and service in the same order,
+move the restored directories aside, and move the original directories back
+from `$previous`. Keep recovery and staging directories until Jordan approves
+cleanup.
+
 ## Usage
 
 ```sh
 df -h /mnt/gemini
-sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview /mnt/gemini/backups/trilium
+sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview /mnt/gemini/backups/{trilium,forgejo}
 ```
 
 Revisit Maple's telemetry volume if its state passes about **150 GB**, leaving

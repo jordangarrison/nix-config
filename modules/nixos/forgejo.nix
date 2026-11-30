@@ -1,5 +1,52 @@
 { config, lib, pkgs, ... }:
 
+let
+  cfg = config.services.forgejo;
+  gemini = "/mnt/gemini";
+  backupDir = "backups/forgejo";
+  requireGemini = ''
+    if ! mountpoint -q . || [ "$(stat -c %d .)" = "$(stat -c %d /)" ]; then
+      echo 'Forgejo dump failed: Gemini is not mounted on a separate filesystem.' >&2
+      exit 1
+    fi
+  '';
+  prepareDump = pkgs.writeShellScript "prepare-forgejo-dump" ''
+    set -eu
+    ${requireGemini}
+    # Limit this rule to the dump unit. /proc/self/cwd pins the mounted
+    # filesystem even if the host detaches it while tmpfiles is running.
+    printf 'd /%s 0700 %s %s - -\n' ${backupDir} "$(id -u ${cfg.user})" "$(id -g ${cfg.user})" |
+      systemd-tmpfiles --create --root=/proc/self/cwd -
+  '';
+  dump = pkgs.writeShellScript "dump-forgejo-to-gemini" ''
+    set -euo pipefail
+    ${requireGemini}
+    geminiDevice=$(stat -c %d .)
+    if [ -L backups ] || [ -L ${backupDir} ]; then
+      echo 'Forgejo dump failed: backup directory must not be a symlink.' >&2
+      exit 1
+    fi
+    cd ${backupDir}
+    if [ "$(stat -c %d .)" != "$geminiDevice" ]; then
+      echo 'Forgejo dump failed: backup directory is not on Gemini.' >&2
+      exit 1
+    fi
+
+    pending=$(mktemp -d .pending.XXXXXXXX)
+    trap 'rm -rf -- "$pending"' EXIT
+    archive=forgejo-dump-$(date -u +%Y%m%dT%H%M%S%N).tar.zst
+    ${lib.getExe cfg.package} dump --type ${cfg.dump.type} --tempdir "$pending" --file "$pending/$archive"
+    zstd -qt "$pending/$archive"
+    mv -T --update=none-fail -- "$pending/$archive" "$archive"
+    echo "Saved Forgejo dump: $archive"
+
+    # Keep the newest seven successful dumps by count, not age, so missed
+    # runs cannot expire the last good dumps. Prune only after publication.
+    find . -maxdepth 1 -type f -name 'forgejo-dump-*.tar.zst' -printf '%T@ %p\0' |
+      LC_ALL=C sort -z -nr | cut -z -d ' ' -f2- | tail -z -n +8 > "$pending/prune"
+    xargs -0r rm -- < "$pending/prune"
+  '';
+in
 {
   services.forgejo = {
     enable = true;
@@ -10,10 +57,13 @@
     # Git LFS support
     lfs.enable = true;
 
-    # Automatic daily backups
+    # Keep the upstream daily timer. Leave backupDir at the legacy location
+    # so the upstream global tmpfiles rules cannot create a path on Gemini's
+    # unmounted mount point. Disable their cleanup of the old NVMe dumps.
     dump = {
       enable = true;
       type = "tar.zst";
+      age = "-";
     };
 
     settings = {
@@ -37,6 +87,19 @@
         DISABLE_REGISTRATION = true;
         DEFAULT_PRIVATE = "private";
       };
+    };
+  };
+
+  systemd.services.forgejo-dump = {
+    path = with pkgs; [ util-linux zstd ];
+    bindsTo = [ "mnt-gemini.mount" ];
+    after = [ "mnt-gemini.mount" ];
+    unitConfig.AssertPathIsMountPoint = gemini;
+    serviceConfig = {
+      WorkingDirectory = lib.mkForce gemini;
+      ExecStartPre = "+${prepareDump}";
+      ExecStart = lib.mkForce "${dump}";
+      UMask = "0077";
     };
   };
 

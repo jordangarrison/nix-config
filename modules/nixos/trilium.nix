@@ -10,6 +10,8 @@ let
   };
 in
 {
+  imports = [ ./trilium/offsite-backup.nix ];
+
   services.trilium-server = {
     enable = true;
     host = "127.0.0.1";

@@ -7,6 +7,10 @@ let
   service = cfg.systemd.services.trilium-server;
   backup = cfg.systemd.services.trilium-backup;
   timer = cfg.systemd.timers.trilium-backup;
+  offsite = cfg.services.restic.backups.trilium;
+  check = cfg.services.restic.backups.trilium-check;
+  backupUnit = cfg.systemd.services.restic-backups-trilium;
+  checkUnit = cfg.systemd.services.restic-backups-trilium-check;
   proxy = cfg.services.nginx.virtualHosts."trilium.jordangarrison.dev";
   desktopPackages = home: lib.filter (p: lib.getName p == "trilium-desktop") home.home.packages;
   hasDesktop = home: desktopPackages home != [ ];
@@ -36,6 +40,26 @@ let
       && timer.timerConfig.OnCalendar == "*-*-* 04:00:00"
       && timer.timerConfig.Persistent;
     dedicatedUser = service.serviceConfig.User == "trilium" && service.serviceConfig.Group == "trilium";
+    offsiteOnlyStagesSnapshot = offsite.paths == [ "/var/cache/restic-backups-trilium/snapshot" ]
+      && offsite.backupPrepareCommand != null && offsite.backupCleanupCommand != null;
+    offsitePrivate = backupUnit.serviceConfig.CacheDirectoryMode == "0700"
+      && backupUnit.serviceConfig.ReadOnlyPaths == [ "-${server.dataDir}" ]
+      && lib.all (unit: unit.serviceConfig.User == "root" && unit.serviceConfig.UMask == "0077"
+        && unit.unitConfig.ConditionPathExists == [
+          "/var/lib/restic-secrets/rclone.conf" "/var/lib/restic-secrets/trilium.pass"
+        ]) [ backupUnit checkUnit ];
+    offsiteNightly = offsite.repository == "rclone:gdrive-personal:backups/endeavour/trilium"
+      && !offsite.initialize && !offsite.runCheck
+      && offsite.timerConfig.OnCalendar == "02:00" && offsite.timerConfig.Persistent
+      && offsite.timerConfig.RandomizedDelaySec == "45m";
+    offsiteRetention = lib.all (opt: lib.elem opt offsite.pruneOpts) [
+      "--keep-daily 14" "--keep-weekly 8" "--keep-monthly 12"
+    ];
+    offsiteWeeklyCheck = check.repository == offsite.repository && check.paths == [ ] && check.pruneOpts == [ ]
+      && check.passwordFile == offsite.passwordFile && check.rcloneConfigFile == offsite.rcloneConfigFile
+      && check.runCheck && lib.elem "--read-data-subset 512M" check.checkOpts
+      && check.timerConfig.OnCalendar == "Sun 08:00" && check.timerConfig.Persistent
+      && check.timerConfig.RandomizedDelaySec == "45m";
     correctStateDirectory = service.environment.TRILIUM_DATA_DIR == server.dataDir;
     trustedLocalProxy = service.environment.TRILIUM_NETWORK_TRUSTEDREVERSEPROXY == "loopback";
     noFirewallPort = !(lib.elem server.port cfg.networking.firewall.allowedTCPPorts);
@@ -53,7 +77,11 @@ let
     desktopOnMac = hasDesktop flake.darwinConfigurations.H952L3DPHH.config.home-manager.users."jordan.garrison";
     noDesktopOnVoyager = !(hasDesktop (linuxHome "voyager"));
     noDesktopOnWsl = !(hasDesktop flake.homeConfigurations."jordangarrison@normandy".config);
-    noServerOnOtherLinuxHosts = lib.all (name: !flake.nixosConfigurations.${name}.config.services.trilium-server.enable) [
+    noServerOnOtherLinuxHosts = lib.all (name:
+      let host = flake.nixosConfigurations.${name}.config;
+      in !host.services.trilium-server.enable
+        && !(host.services.restic.backups ? trilium)
+        && !(host.services.restic.backups ? trilium-check)) [
       "discovery" "opportunity" "voyager"
     ];
   };

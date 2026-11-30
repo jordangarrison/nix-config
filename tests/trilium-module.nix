@@ -5,6 +5,10 @@ let
   cfg = flake.nixosConfigurations.endeavour.config;
   server = cfg.services.trilium-server;
   service = cfg.systemd.services.trilium-server;
+  backup = cfg.services.restic.backups.trilium;
+  check = cfg.services.restic.backups.trilium-check;
+  backupUnit = cfg.systemd.services.restic-backups-trilium;
+  checkUnit = cfg.systemd.services.restic-backups-trilium-check;
   proxy = cfg.services.nginx.virtualHosts."trilium.jordangarrison.dev";
   desktopPackages = home: lib.filter (p: lib.getName p == "trilium-desktop") home.home.packages;
   hasDesktop = home: desktopPackages home != [ ];
@@ -23,6 +27,24 @@ let
     backupsEnabled = !server.noBackup;
     defaultStateDirectory = server.dataDir == "/var/lib/trilium";
     dedicatedUser = service.serviceConfig.User == "trilium" && service.serviceConfig.Group == "trilium";
+    offsiteOnlyStagesSnapshot = backup.paths == [ "/var/cache/restic-backups-trilium/snapshot" ]
+      && backup.backupPrepareCommand != null && backup.backupCleanupCommand != null;
+    offsitePrivate = backupUnit.serviceConfig.CacheDirectoryMode == "0700"
+      && backupUnit.serviceConfig.ReadOnlyPaths == [ "-${server.dataDir}" ]
+      && lib.all (unit: unit.serviceConfig.User == "root" && unit.serviceConfig.UMask == "0077"
+        && unit.unitConfig.ConditionPathExists == [
+          "/var/lib/restic-secrets/rclone.conf" "/var/lib/restic-secrets/trilium.pass"
+        ]) [ backupUnit checkUnit ];
+    offsiteNightly = backup.repository == "rclone:gdrive-personal:backups/endeavour/trilium"
+      && !backup.initialize && !backup.runCheck
+      && backup.timerConfig.OnCalendar == "02:00" && backup.timerConfig.Persistent;
+    offsiteRetention = lib.all (opt: lib.elem opt backup.pruneOpts) [
+      "--keep-daily 14" "--keep-weekly 8" "--keep-monthly 12"
+    ];
+    offsiteWeeklyCheck = check.repository == backup.repository && check.paths == [ ] && check.pruneOpts == [ ]
+      && check.passwordFile == backup.passwordFile && check.rcloneConfigFile == backup.rcloneConfigFile
+      && check.runCheck && lib.elem "--read-data-subset 512M" check.checkOpts
+      && check.timerConfig.OnCalendar == "Sun 08:00" && check.timerConfig.Persistent;
     correctStateDirectory = service.environment.TRILIUM_DATA_DIR == server.dataDir;
     trustedLocalProxy = service.environment.TRILIUM_NETWORK_TRUSTEDREVERSEPROXY == "loopback";
     noFirewallPort = !(lib.elem server.port cfg.networking.firewall.allowedTCPPorts);
@@ -40,7 +62,11 @@ let
     desktopOnMac = hasDesktop flake.darwinConfigurations.H952L3DPHH.config.home-manager.users."jordan.garrison";
     noDesktopOnVoyager = !(hasDesktop (linuxHome "voyager"));
     noDesktopOnWsl = !(hasDesktop flake.homeConfigurations."jordangarrison@normandy".config);
-    noServerOnOtherLinuxHosts = lib.all (name: !flake.nixosConfigurations.${name}.config.services.trilium-server.enable) [
+    noServerOnOtherLinuxHosts = lib.all (name:
+      let host = flake.nixosConfigurations.${name}.config;
+      in !host.services.trilium-server.enable
+        && !(host.services.restic.backups ? trilium)
+        && !(host.services.restic.backups ? trilium-check)) [
       "discovery" "opportunity" "voyager"
     ];
   };

@@ -3,6 +3,8 @@
 Gemini is the internal Samsung 860 EVO 250 GB SATA SSD, now ext4 with UUID
 `daefadb8-2bb3-4073-8fb8-d4820021506a`. Its old BitLocker partitions were wiped
 with the owner's explicit approval. It is not the USB NTFS backup drive Hubble.
+For the separate encrypted copy of Trilium in Google Drive, see
+[Trilium off-site backup](trilium-backup.md).
 
 `hosts/endeavour/configuration.nix` mounts Gemini at `/mnt/gemini`. `nofail`
 and a five-second device timeout allow boot without the drive. Maple and

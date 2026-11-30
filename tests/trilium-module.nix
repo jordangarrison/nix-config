@@ -5,7 +5,9 @@ let
   cfg = flake.nixosConfigurations.endeavour.config;
   server = cfg.services.trilium-server;
   service = cfg.systemd.services.trilium-server;
-  backup = cfg.services.restic.backups.trilium;
+  backup = cfg.systemd.services.trilium-backup;
+  timer = cfg.systemd.timers.trilium-backup;
+  offsite = cfg.services.restic.backups.trilium;
   check = cfg.services.restic.backups.trilium-check;
   backupUnit = cfg.systemd.services.restic-backups-trilium;
   checkUnit = cfg.systemd.services.restic-backups-trilium-check;
@@ -26,25 +28,38 @@ let
     authenticated = !server.noAuthentication;
     backupsEnabled = !server.noBackup;
     defaultStateDirectory = server.dataDir == "/var/lib/trilium";
+    liveStateIndependentOfGemini = !lib.any (lib.elem "mnt-gemini.mount") [ service.requires service.wants service.bindsTo ]
+      && !(service.unitConfig ? RequiresMountsFor)
+      && !lib.any (m: m.where == server.dataDir) cfg.systemd.mounts;
+    backupMountGuard = lib.elem "mnt-gemini.mount" backup.after
+      && !lib.elem "mnt-gemini.mount" backup.requires
+      && lib.hasInfix "mountpoint -q ." backup.script;
+    backupPrivate = backup.serviceConfig.UMask == "0077"
+      && lib.hasInfix "install -d -m 0700 -o trilium -g trilium backups/trilium" backup.script;
+    backupTimer = lib.elem "timers.target" timer.wantedBy
+      && timer.timerConfig.OnCalendar == "*-*-* 04:00:00"
+      && timer.timerConfig.Persistent;
     dedicatedUser = service.serviceConfig.User == "trilium" && service.serviceConfig.Group == "trilium";
-    offsiteOnlyStagesSnapshot = backup.paths == [ "/var/cache/restic-backups-trilium/snapshot" ]
-      && backup.backupPrepareCommand != null && backup.backupCleanupCommand != null;
+    offsiteOnlyStagesSnapshot = offsite.paths == [ "/var/cache/restic-backups-trilium/snapshot" ]
+      && offsite.backupPrepareCommand != null && offsite.backupCleanupCommand != null;
     offsitePrivate = backupUnit.serviceConfig.CacheDirectoryMode == "0700"
       && backupUnit.serviceConfig.ReadOnlyPaths == [ "-${server.dataDir}" ]
       && lib.all (unit: unit.serviceConfig.User == "root" && unit.serviceConfig.UMask == "0077"
         && unit.unitConfig.ConditionPathExists == [
           "/var/lib/restic-secrets/rclone.conf" "/var/lib/restic-secrets/trilium.pass"
         ]) [ backupUnit checkUnit ];
-    offsiteNightly = backup.repository == "rclone:gdrive-personal:backups/endeavour/trilium"
-      && !backup.initialize && !backup.runCheck
-      && backup.timerConfig.OnCalendar == "02:00" && backup.timerConfig.Persistent;
-    offsiteRetention = lib.all (opt: lib.elem opt backup.pruneOpts) [
+    offsiteNightly = offsite.repository == "rclone:gdrive-personal:backups/endeavour/trilium"
+      && !offsite.initialize && !offsite.runCheck
+      && offsite.timerConfig.OnCalendar == "02:00" && offsite.timerConfig.Persistent
+      && offsite.timerConfig.RandomizedDelaySec == "45m";
+    offsiteRetention = lib.all (opt: lib.elem opt offsite.pruneOpts) [
       "--keep-daily 14" "--keep-weekly 8" "--keep-monthly 12"
     ];
-    offsiteWeeklyCheck = check.repository == backup.repository && check.paths == [ ] && check.pruneOpts == [ ]
-      && check.passwordFile == backup.passwordFile && check.rcloneConfigFile == backup.rcloneConfigFile
+    offsiteWeeklyCheck = check.repository == offsite.repository && check.paths == [ ] && check.pruneOpts == [ ]
+      && check.passwordFile == offsite.passwordFile && check.rcloneConfigFile == offsite.rcloneConfigFile
       && check.runCheck && lib.elem "--read-data-subset 512M" check.checkOpts
-      && check.timerConfig.OnCalendar == "Sun 08:00" && check.timerConfig.Persistent;
+      && check.timerConfig.OnCalendar == "Sun 08:00" && check.timerConfig.Persistent
+      && check.timerConfig.RandomizedDelaySec == "45m";
     correctStateDirectory = service.environment.TRILIUM_DATA_DIR == server.dataDir;
     trustedLocalProxy = service.environment.TRILIUM_NETWORK_TRUSTEDREVERSEPROXY == "loopback";
     noFirewallPort = !(lib.elem server.port cfg.networking.firewall.allowedTCPPorts);

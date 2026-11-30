@@ -361,9 +361,12 @@
       };
 
       checks.x86_64-linux.trilium-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "trilium-module-tests" {
+        let inherit (self.nixosConfigurations.endeavour) pkgs;
+        in pkgs.runCommand "trilium-module-tests" {
+          nativeBuildInputs = with pkgs; [ bash coreutils python3 sqlite ];
           results = builtins.toJSON (import ./tests/trilium-module.nix { flake = self; });
         } ''
+          python3 ${./tests/trilium-backup.py} ${./modules/nixos/trilium/backup.sh}
           printf '%s\n' "$results" > "$out"
         '';
 

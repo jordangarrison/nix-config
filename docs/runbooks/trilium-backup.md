@@ -4,8 +4,11 @@ Each night at 02:00, plus up to 45 minutes of delay (host local time), SQLite
 makes a consistent copy of `document.db` while Trilium stays up. The copy
 includes notes and attachments. The job checks SQLite integrity, records the
 non-deleted note count, then uploads the snapshot with restic to Google Drive.
-Restic encrypts it locally. The private staging copy is removed when the job
-exits. This is independent of [Gemini](gemini.md) and does not back up unrelated
+Restic encrypts it locally. The job fails if the resulting snapshot does not
+contain both the database and note count. The root-only staging directory
+`/var/lib/restic-staging/trilium` is outside restic's cache, which restic
+excludes from backups. The staging files are removed when the job exits.
+This is independent of [Gemini](gemini.md) and does not back up unrelated
 files or the rest of the Trilium state directory.
 
 Restic retains 14 daily, 8 weekly and 12 monthly snapshots. The Sunday 08:00
@@ -108,7 +111,7 @@ Jordan's personal Google account, not a work account.
    target=$(mktemp -d /var/tmp/trilium-restore.XXXXXXXX)
    trap 'rm -rf -- "$target"' EXIT
    restic-trilium restore "$2" --target "$target" --verify
-   restored="$target/var/cache/restic-backups-trilium/snapshot"
+   restored="$target/var/lib/restic-staging/trilium"
    integrity=$("$1" -batch -bail -readonly "$restored/document.db" 'PRAGMA integrity_check;')
    count=$("$1" -batch -bail -readonly "$restored/document.db" 'SELECT count(*) FROM notes WHERE isDeleted = 0;')
    expected=$(cat "$restored/note-count")

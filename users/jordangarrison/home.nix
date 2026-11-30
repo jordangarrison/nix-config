@@ -740,11 +740,17 @@ in
   #   through pi's `tool_call` hooks so local extensions like
   #   `protected-paths.ts` enforce policy; `mode = "allow"` auto-approves
   #   calls no pi extension blocks.
+  # - `bridgeTools = "codemode"`: Antigravity models reach pi's tools only
+  #   through the bridge. The default `all` mode skips pi builtins, and
+  #   `codemode` is a builtin, so Executor and other MCP tools were
+  #   unreachable. `codemode` exposes pi's codemode tool plus non-builtin
+  #   extension tools.
   home.activation.piAntigravityBridgeConfig = lib.mkIf config.programs.pi.enable (
     let
       declared = pkgs.writeText "pi-antigravity-bridge-config.json" (
         builtins.toJSON {
           engine = "acp";
+          bridgeTools = "codemode";
           approvals = {
             gateMode = "shadow";
             mode = "allow";

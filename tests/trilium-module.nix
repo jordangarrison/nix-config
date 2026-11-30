@@ -5,6 +5,8 @@ let
   cfg = flake.nixosConfigurations.endeavour.config;
   server = cfg.services.trilium-server;
   service = cfg.systemd.services.trilium-server;
+  backup = cfg.systemd.services.trilium-backup;
+  timer = cfg.systemd.timers.trilium-backup;
   proxy = cfg.services.nginx.virtualHosts."trilium.jordangarrison.dev";
   desktopPackages = home: lib.filter (p: lib.getName p == "trilium-desktop") home.home.packages;
   hasDesktop = home: desktopPackages home != [ ];
@@ -22,6 +24,17 @@ let
     authenticated = !server.noAuthentication;
     backupsEnabled = !server.noBackup;
     defaultStateDirectory = server.dataDir == "/var/lib/trilium";
+    liveStateIndependentOfGemini = !lib.any (lib.elem "mnt-gemini.mount") [ service.requires service.wants service.bindsTo ]
+      && !(service.unitConfig ? RequiresMountsFor)
+      && !lib.any (m: m.where == server.dataDir) cfg.systemd.mounts;
+    backupMountGuard = lib.elem "mnt-gemini.mount" backup.after
+      && !lib.elem "mnt-gemini.mount" backup.requires
+      && lib.hasInfix "mountpoint -q ." backup.script;
+    backupPrivate = backup.serviceConfig.UMask == "0077"
+      && lib.hasInfix "install -d -m 0700 -o trilium -g trilium backups/trilium" backup.script;
+    backupTimer = lib.elem "timers.target" timer.wantedBy
+      && timer.timerConfig.OnCalendar == "*-*-* 04:00:00"
+      && timer.timerConfig.Persistent;
     dedicatedUser = service.serviceConfig.User == "trilium" && service.serviceConfig.Group == "trilium";
     correctStateDirectory = service.environment.TRILIUM_DATA_DIR == server.dataDir;
     trustedLocalProxy = service.environment.TRILIUM_NETWORK_TRUSTEDREVERSEPROXY == "loopback";

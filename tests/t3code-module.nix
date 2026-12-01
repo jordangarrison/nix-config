@@ -37,6 +37,10 @@ let
     home = service.environment.HOME == "/home/developer";
     loopbackOnly = lib.hasInfix "127.0.0.1" service.serviceConfig.ExecStart;
     separateState = lib.hasInfix "/home/developer/.local/share/t3code-server" service.serviceConfig.ExecStart;
+    agentCliTargetsServer = service.environment.T3CODE_HOME == "/home/developer/.local/share/t3code-server";
+    jagpiCliTargetsServer = builtins.elem
+      "T3CODE_HOME=${host.services.t3code.dataDir}"
+      (lib.toList host.home-manager.users.jordangarrison.systemd.user.services.jagpi-default.Service.Environment);
     privateState = enabled.systemd.tmpfiles.settings."10-t3code"."/home/developer/.local/share/t3code-server".d.mode == "0700";
     privateFiles = service.serviceConfig.UMask == "0077";
     noPairingInJournal = service.serviceConfig.StandardOutput == "null";

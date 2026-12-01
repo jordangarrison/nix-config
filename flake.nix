@@ -466,6 +466,7 @@
             ./modules/nixos/home-assistant.nix
             ./modules/nixos/forgejo.nix
             ./modules/nixos/trilium.nix
+            ./modules/nixos/core-backups.nix
             ./modules/nixos/forgejo-runner.nix
             ./modules/nixos/virtualization.nix
             ./modules/nixos/freerdp.nix

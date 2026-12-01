@@ -5,7 +5,7 @@ let
   gemini = "/mnt/gemini";
   backupDir = "backups/forgejo";
   requireGemini = ''
-    if ! mountpoint -q . || [ "$(stat -c %d .)" = "$(stat -c %d /)" ]; then
+    if ! cd ${gemini} || ! mountpoint -q . || [ "$(stat -c %d .)" = "$(stat -c %d /)" ]; then
       echo 'Forgejo dump failed: Gemini is not mounted on a separate filesystem.' >&2
       exit 1
     fi
@@ -92,11 +92,11 @@ in
 
   systemd.services.forgejo-dump = {
     path = with pkgs; [ util-linux zstd ];
-    bindsTo = [ "mnt-gemini.mount" ];
+    # Let the script fail (and notify) if the optional disk did not mount.
+    wants = [ "mnt-gemini.mount" ];
     after = [ "mnt-gemini.mount" ];
-    unitConfig.AssertPathIsMountPoint = gemini;
     serviceConfig = {
-      WorkingDirectory = lib.mkForce gemini;
+      WorkingDirectory = lib.mkForce "/";
       ExecStartPre = "+${prepareDump}";
       ExecStart = lib.mkForce "${dump}";
       UMask = "0077";

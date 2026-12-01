@@ -3,8 +3,9 @@
 Gemini is the internal Samsung 860 EVO 250 GB SATA SSD, now ext4 with UUID
 `daefadb8-2bb3-4073-8fb8-d4820021506a`. Its old BitLocker partitions were wiped
 with the owner's explicit approval. It is not the USB NTFS backup drive Hubble.
-For the separate encrypted copy of Trilium in Google Drive, see
-[Trilium off-site backup](trilium-backup.md).
+See [Endeavour core backups](core-backups.md) for the Gemini copies and the
+encrypted core repository on Google Drive. Trilium has its own
+[off-site repository](trilium-backup.md).
 
 `hosts/endeavour/configuration.nix` mounts Gemini at `/mnt/gemini`. `nofail`
 and a five-second device timeout allow boot without the drive. Maple and
@@ -18,6 +19,8 @@ agentsview require it, so neither writes a fallback store on the root disk.
   and Trilium's built-in backups stay at `/var/lib/trilium` on the NVMe.
 - `/mnt/gemini/backups/forgejo`: the newest seven Forgejo dumps, private to
   `forgejo`. Live data stays at `/var/lib/forgejo` on the NVMe.
+- `/mnt/gemini/backups/{hass,executor,norish,postgres}`: the newest seven local
+  copies per service, private to root.
 
 ## One-time agentsview cutover
 
@@ -158,7 +161,8 @@ sudo ls -lh /mnt/gemini/backups/forgejo
 
 Look for `Saved Forgejo dump` in the journal and check that the run completed
 successfully. The old NVMe dumps at `/var/lib/forgejo/dump` are not migrated
-or pruned by this configuration. Gemini is a local copy, not off-site backup.
+or pruned by this configuration. The core off-site job uploads only the
+newest complete archive.
 
 **Restore only with approval.** Restoring a dump discards changes after that
 point. Use the Forgejo version that produced the dump, then upgrade separately.
@@ -205,7 +209,7 @@ cleanup.
 
 ```sh
 df -h /mnt/gemini
-sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview /mnt/gemini/backups/{trilium,forgejo}
+sudo du -sh /mnt/gemini/maple /mnt/gemini/agentsview /mnt/gemini/backups/*
 ```
 
 Revisit Maple's telemetry volume if its state passes about **150 GB**, leaving

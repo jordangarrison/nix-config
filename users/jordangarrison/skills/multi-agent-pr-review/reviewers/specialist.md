@@ -65,6 +65,8 @@ RULES:
 - Blocking ONLY for actual correctness/security regression / build break / contract violation.
 - Keep the internal report focused; around 500 words is a useful target, not a limit. Retain every substantive finding and the evidence needed to verify it.
 - Stick to your role's lane. Don't comment on other agents' domains.
+- Judge the diff objectively. Judge what the code does, not the wording of comments or docs. Do not re-validate other reviewers' claims or old threads.
+- In a follow-up, report only (a) the earlier blockers named in the brief that are still open, and (b) new bugs in the delta that break a run, block access, or lose data. Skip contrived edge cases.
 ```
 
 ## Role Catalog

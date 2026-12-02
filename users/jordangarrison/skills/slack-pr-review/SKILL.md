@@ -87,7 +87,7 @@ For each PR: `gh pr view <url> --json state,isDraft,mergedAt,author,headRefOid,r
 | PR author is me | skip — note it in the report |
 | [[review-watch]] owns the PR (`~/.cache/review-watch/<owner>-<repo>-<num>.json` exists) | skip — it runs the follow-ups |
 | I reacted `reviewing` but not a verdict, and `/tmp/pr-review-<date>/<pr-key>/` changed within 60 min with no `result.json` | in progress (another pass) — skip |
-| I added a verdict reaction | My last verdict is `APPROVE` → done, skip: the approval stands. Otherwise **hand off** (step 8), whether or not the head has moved. Scheduled tick instead: done when my last review's `commit_id == headRefOid`, otherwise **follow-up review** (drift); see "Watching". |
+| I added a verdict reaction | My last verdict is `APPROVE` → done, skip: the approval stands. Otherwise **hand off** (step 8), whether or not the head has moved. Scheduled tick instead: done, unless the author asked for re-review after my last review (thread reply or repost) and the head moved → **follow-up review**. A push alone does not start one (Jordan, Dec 2). |
 | No reaction from me, I already reviewed this PR | **follow-up review** — a repeat post is a re-review request |
 | No reaction from me, someone else added the `approved` reaction or `reviewDecision == APPROVED` | skip unless `--include-approved` |
 | No reaction from me | **review** |
@@ -98,7 +98,7 @@ Add the `reviewing` reaction to every message step 4 picked for a review or foll
 
 ### 6. Review
 
-Call [[multi-agent-pr-review]] once with the deduped PR list. Pass each message's text as the author note and pass `--yolo` through. Repeat messages (and drift, on a scheduled tick) go through its "Follow-Up Reviews" flow.
+Call [[multi-agent-pr-review]] once with the deduped PR list. Pass each message's text as the author note and pass `--yolo` through. Repeat messages and re-review requests go through its "Follow-Up Reviews" flow.
 
 ### 7. Signal the result
 
@@ -117,7 +117,7 @@ For each message, read that PR's `result.json`:
 
 It arms in this session, re-reviews on each push, and adds each new verdict's reaction through that instruction, after this watch stops too. Reactions can't be removed (`slack-calls.md`), so a changed verdict sits beside the old one; the newest is current. From the next pass, step 4 skips the PR as owned.
 
-**Scheduled tick:** skip this step. The tick's agent exits after the pass and cannot own a watch; step 4's drift branch covers follow-ups instead.
+**Scheduled tick:** skip this step. The tick's agent exits after the pass and cannot own a watch; step 4's re-review-request branch covers follow-ups instead.
 
 ### 9. Thread replies
 

@@ -4,6 +4,20 @@ let
   homeDirectory = config.home.homeDirectory;
   scriptsPath = "${homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/configs/hypr/scripts";
 
+  isEndeavour = osConfig != null && osConfig.networking.hostName == "endeavour";
+
+  audioSwitch = pkgs.writeShellApplication {
+    name = "audio-switch";
+    runtimeInputs = [
+      pkgs.pipewire
+      pkgs.wireplumber
+      pkgs.jq
+      pkgs.gnused
+      pkgs.libnotify
+    ];
+    text = builtins.readFile ./audio-switch.sh;
+  };
+
   # This module is imported by niri. Opportunity uses the SSH alias from
   # users/jordangarrison/configs/ssh/config; other hosts need a local daemon.
   jagpiLocal = config.services.jagpi.enable or false;
@@ -111,11 +125,16 @@ let
       ])
 
       # [m] Media
-      (submenu "m" "Media" [
-        (entry "h" "Headphones" "pactl set-default-sink $(pactl list short sinks | grep -i headphone | head -1 | cut -f2)")
-        (entry "s" "Speakers" "pactl set-default-sink $(pactl list short sinks | grep -iv headphone | grep -iv monitor | head -1 | cut -f2)")
-        (entry "m" "Toggle Mic Mute" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")
-      ])
+      (submenu "m" "Media" (
+        (if isEndeavour then [
+          (entry "t" "Toggle Audio (Dell HR024 / Starship+C920)" (lib.getExe audioSwitch))
+        ] else [
+          (entry "h" "Headphones" "pactl set-default-sink $(pactl list short sinks | grep -i headphone | head -1 | cut -f2)")
+          (entry "s" "Speakers" "pactl set-default-sink $(pactl list short sinks | grep -iv headphone | grep -iv monitor | head -1 | cut -f2)")
+        ]) ++ [
+          (entry "m" "Toggle Mic Mute" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")
+        ]
+      ))
 
       # [x] Session
       (submenu "x" "Session" [
@@ -125,6 +144,8 @@ let
         (entry "g" "Restart Ghostty" "killall ghostty; ghostty &")
       ])
 
+    ] ++ lib.optionals isEndeavour [
+      (entry "e" "Toggle Audio (Dell HR024 / Starship+C920)" (lib.getExe audioSwitch))
     ] ++ lib.optionals jagpiEnabled [
       # Plain j at the top level, not inside Apps or Web.
       (entry "j" "Jagpi (Ghostty)" (lib.getExe jagpiGhostty))
@@ -164,5 +185,6 @@ in
     pkgs.wlr-which-key
     whichKeyMenu
     yaziScreenshots
-  ] ++ lib.optional jagpiEnabled jagpiGhostty;
+  ] ++ lib.optional isEndeavour audioSwitch
+    ++ lib.optional jagpiEnabled jagpiGhostty;
 }

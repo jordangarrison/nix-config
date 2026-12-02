@@ -71,6 +71,7 @@ Super + D                 → Open which-key menu
   m                       → Media (headphones/speakers/mic mute)
   x                       → Session (reload config, quit, hotkey overlay)
   d                       → Display (monitor focus/move)
+  e                       → Toggle audio: Dell HR024 (in/out) <-> Starship/Matisse + C920 (endeavour)
   j                       → Jagpi TUI in Ghostty (local or SSH to endeavour; reuses window)
 
 [SCREENSHOTS (via Super + D → s)]

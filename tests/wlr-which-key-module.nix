@@ -35,11 +35,15 @@ let
   package = name: home: lib.findFirst (p: lib.getName p == name) null home.home.packages;
   menu = home: package "wlr-which-key-menu" home;
   launcher = home: package "jagpi-ghostty" home;
+  audio = home: package "audio-switch" home;
 in
 assert launcher disabled == null;
 assert launcher local != null;
 assert launcher remote != null;
 assert launcher localOpportunity == launcher local;
+assert audio local != null;
+assert audio remote == null;
+assert audio disabled == null;
 assert builtins.all (home: package "herdr-jagpi" home == null) [ local remote disabled ];
 pkgs.runCommand "wlr-which-key-module-tests" {
   nativeBuildInputs = [ pkgs.jq pkgs.python3 pkgs.util-linux ];
@@ -54,11 +58,20 @@ pkgs.runCommand "wlr-which-key-module-tests" {
   }
   check_menu ${menu local} ${lib.getExe (launcher local)}
   check_menu ${menu remote} ${lib.getExe (launcher remote)}
+  endeavourConfig=$(sed -n 's/.* \(\/nix\/store\/[^ ]*-wlr-which-key-config.yaml\)$/\1/p' ${menu local}/bin/wlr-which-key-menu)
+  jq -e --arg audio "${lib.getExe (audio local)}" '
+    [.menu[] | select(.key == "e")] == [{key: "e", desc: "Toggle Audio (Dell HR024 / Starship+C920)", cmd: $audio}]
+    and all(.menu[]; .key != "h")
+    and all(.. | objects | .desc? // empty; test("[<&]") | not)
+  ' "$endeavourConfig"
+  remoteConfig=$(sed -n 's/.* \(\/nix\/store\/[^ ]*-wlr-which-key-config.yaml\)$/\1/p' ${menu remote}/bin/wlr-which-key-menu)
+  jq -e 'all(.menu[]; .key != "e")' "$remoteConfig"
   disabledConfig=$(sed -n 's/.* \(\/nix\/store\/[^ ]*-wlr-which-key-config.yaml\)$/\1/p' ${menu disabled}/bin/wlr-which-key-menu)
-  jq -e 'all(.menu[]; .key != "j")' "$disabledConfig"
+  jq -e 'all(.menu[]; .key != "j" and .key != "e")' "$disabledConfig"
 
   grep -F 'set -- ${lib.getExe jagpi}' ${lib.getExe (launcher local)}
   grep -F 'set -- ssh -t endeavour jagpi' ${lib.getExe (launcher remote)}
   python3 ${./jagpi-ghostty.py} ${../modules/home/wlr-which-key/jagpi-ghostty.sh}
+  python3 ${./audio-switch.py} ${../modules/home/wlr-which-key/audio-switch.sh}
   touch "$out"
 ''

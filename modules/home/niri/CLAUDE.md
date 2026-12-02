@@ -106,6 +106,7 @@ Interactive hierarchical command menu powered by `wlr-which-key`. Press `Mod+D` 
 | Media | m | Headphone/Speaker switching, Mic mute |
 | Session | x | Reload config, Quit niri, Hotkey overlay |
 | Display | d | Monitor focus/move |
+| Audio Toggle | e | Toggle between Dell HR024 (in/out) and Starship/Matisse + C920 (endeavour) |
 | Jagpi | j | Open or focus the Jagpi TUI in Ghostty |
 
 `Mod+D → j` uses `jagpi-ghostty`: run the local daemon's CLI when

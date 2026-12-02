@@ -62,6 +62,10 @@ in
       ];
       environment = {
         HOME = home;
+        # Agents in server threads run `t3 thread start` and other `t3`
+        # commands. Without this, the CLI defaults to the desktop's ~/.t3
+        # and new threads land there instead of on this server.
+        T3CODE_HOME = cfg.dataDir;
         # Preserve the provider/tool PATH in shells spawned by agents.
         __NIXOS_SET_ENVIRONMENT_DONE = "1";
       };

@@ -13,6 +13,7 @@
 {
   config,
   inputs,
+  osConfig,
   pkgs,
   ...
 }:
@@ -72,4 +73,12 @@
       "KartingCoach/*"
     ];
   };
+
+  # New T3 workers belong on the always-on t3code.service, not the desktop
+  # app's local server. `t3 thread start` without --base-dir uses
+  # T3CODE_HOME, else the desktop's ~/.t3. Set it only on this unit: the
+  # desktop app also reads T3CODE_HOME and would move its own state.
+  systemd.user.services.jagpi-default.Service.Environment = [
+    "T3CODE_HOME=${osConfig.services.t3code.dataDir}"
+  ];
 }

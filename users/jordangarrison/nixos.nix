@@ -47,16 +47,12 @@ in {
       warp.enable = lib.mkEnableOption "Warp terminal (preview)";
       grok-bot.enable = lib.mkEnableOption "Grok Bot desktop agent";
       herdr-app.enable = lib.mkEnableOption "Herdr desktop app";
-      ovis.enable = lib.mkEnableOption "Ovis browser and phone client for herdr-core";
-      hermes-desktop.enable = lib.mkEnableOption "Hermes desktop client";
 
       # Dev tools (heavy, built from source)
       codiff.enable = lib.mkEnableOption "Codiff local Git diff viewer";
       freelens.enable = lib.mkEnableOption "Freelens Kubernetes IDE";
-      sidecar.enable = lib.mkEnableOption "Sidecar TUI for coding agents";
       codex.enable = lib.mkEnableOption "Codex and OpenCode LLM agents";
       t3code.enable = lib.mkEnableOption "T3 Code desktop and CLI";
-      grove.enable = lib.mkEnableOption "Grove workspace manager";
       google-cloud-sdk.enable = lib.mkEnableOption "Google Cloud SDK";
       azure-cli.enable = lib.mkEnableOption "Azure CLI";
       okta.enable = lib.mkEnableOption "Okta CLI client";

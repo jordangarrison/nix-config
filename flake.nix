@@ -124,10 +124,6 @@
     lakeline-cg = {
       url = "git+ssh://forgejo@forgejo.jordangarrison.dev/jordangarrison/cg.git";
     };
-    grove = {
-      url = "github:MichaelVessia/grove";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Private flocasts repo — fetched over SSH, so `nh flake update` needs
     # GitHub SSH access (the daily update-flake-lock action can't touch it).
     # No nixpkgs follows on purpose: consume the exact toolchain floai's CI
@@ -262,7 +258,6 @@
       tic-tac-toe-4-in-a-row,
       bingo,
       lakeline-cg,
-      grove,
       floai,
       jagpi,
       tuicr,
@@ -349,17 +344,6 @@
           printf '%s\n' "$results" > "$out"
         '';
 
-      checks.x86_64-linux.hermes-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "hermes-module-tests" {
-          results = builtins.toJSON (import ./tests/hermes-module.nix { flake = self; });
-        } ''
-          printf '%s\n' "$results" > "$out"
-        '';
-
-      checks.x86_64-linux.hermes-runtime = import ./tests/hermes-runtime.nix {
-        inherit (self.nixosConfigurations.endeavour) pkgs config;
-      };
-
       checks.x86_64-linux.trilium-module =
         let inherit (self.nixosConfigurations.endeavour) pkgs;
         in pkgs.runCommand "trilium-module-tests" {
@@ -388,24 +372,6 @@
         inherit (self.nixosConfigurations.endeavour) pkgs;
       };
 
-      checks.x86_64-linux.ovis-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "ovis-module-tests" {
-          results = builtins.toJSON (import ./tests/ovis-module.nix { flake = self; });
-        } ''
-          printf '%s\n' "$results" > "$out"
-        '';
-
-      checks.x86_64-linux.ovis-pi-integration =
-        let
-          inherit (self.nixosConfigurations.endeavour) pkgs config;
-          integration = config.home-manager.users.jordangarrison.programs.pi.extensions.files."herdr-web-ui.js".source;
-        in
-        pkgs.runCommand "ovis-pi-integration-tests" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
-          cp ${integration} integration.mjs
-          node ${./tests/ovis-pi-integration.mjs} "$PWD/integration.mjs"
-          touch "$out"
-        '';
-
       checks.x86_64-linux.pi-extensions =
         nixpkgs.legacyPackages.x86_64-linux.callPackage ./tests/pi-extensions { };
 
@@ -417,7 +383,6 @@
             ./modules/master-overlay.nix
             ./modules/trilium-overlay.nix
             ./modules/zed-extensions-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -425,10 +390,8 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
-            ./modules/orca-overlay.nix
             ./modules/stack-cli-overlay.nix
             ./modules/brave-overlay.nix
             ./modules/tea-overlay.nix
@@ -449,14 +412,12 @@
             ./modules/nixos/panko.nix
             ./modules/nixos/agentsview.nix
             ./modules/nixos/onwatch.nix
-            ./modules/nixos/collie.nix
             ./modules/nixos/executor.nix
             ./modules/nixos/maple.nix
             ./modules/nixos/otel-collector.nix
             ./modules/nixos/nginx-tracing.nix
             ./modules/nixos/isp-snitch.nix
             ./modules/nixos/norish.nix
-            ./modules/nixos/hermes.nix
             ./modules/nixos/drawl.nix
             ./modules/nixos/tic-tac-toe-4-in-a-row.nix
             ./modules/nixos/bingo.nix
@@ -522,7 +483,6 @@
                   hex.enable = false;
                   herdr.enable = true;
                   herdr-app.enable = true;
-                  ovis.enable = true;
                   work.enable = true;
                   aikido.enable = true;
                   floai.enable = true;
@@ -564,13 +524,10 @@
               # Import home modules for jordangarrison on endeavour
               home-manager.users.jordangarrison.imports = [
                 ./modules/home/niri
-                ./modules/home/orca
                 ./modules/home/tea
                 ./modules/home/yazi
                 ./hosts/endeavour/jagpi.nix
               ];
-
-              home-manager.users.jordangarrison.programs.orca.enable = false;
 
               # Configure tea CLI for Forgejo access
               home-manager.users.jordangarrison.programs.tea = {
@@ -597,7 +554,6 @@
             ./modules/master-overlay.nix
             ./modules/trilium-overlay.nix
             ./modules/zed-extensions-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -605,10 +561,8 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
-            ./modules/orca-overlay.nix
             ./modules/stack-cli-overlay.nix
             ./modules/brave-overlay.nix
             ./modules/nixos/common.nix
@@ -689,12 +643,9 @@
               # Import niri and tablet-mode home modules for jordangarrison on opportunity
               home-manager.users.jordangarrison.imports = [
                 ./modules/home/niri
-                ./modules/home/orca
                 ./modules/home/tablet-mode
                 ./modules/home/yazi
               ];
-
-              home-manager.users.jordangarrison.programs.orca.enable = false;
 
               # Enable virtualization with virt-manager
               virtualization.virt-manager = {
@@ -716,7 +667,6 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -724,7 +674,6 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
             ./modules/stack-cli-overlay.nix
@@ -800,7 +749,6 @@
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
             ./modules/trilium-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -808,7 +756,6 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
             ./modules/stack-cli-overlay.nix
@@ -870,7 +817,6 @@
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
             ./modules/trilium-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -878,7 +824,6 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
             ./modules/stack-cli-overlay.nix
@@ -937,7 +882,6 @@
           modules = [
             ./modules/stable-overlay.nix
             ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
             ./modules/scripts-overlay.nix
             ./modules/llm-agents-overlay.nix
             ./modules/okta-cli-client-overlay.nix
@@ -945,7 +889,6 @@
             ./modules/varlock-overlay.nix
             ./modules/pup-overlay.nix
             ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
             ./modules/codiff-overlay.nix
             ./modules/plannotator-overlay.nix
             ./modules/stack-cli-overlay.nix

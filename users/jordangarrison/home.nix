@@ -44,7 +44,6 @@ in
     ../../modules/home/pi
     ../../modules/home/herdr
     ../../modules/home/herdr-app
-    ../../modules/home/ovis
     ../../modules/home/tuicr
     ../../modules/home/agent-skills
     ../../modules/home/agent-workspaces
@@ -741,9 +740,6 @@ in
       otel-tui # Terminal OpenTelemetry viewer
       stack-cli # Squash-safe stacked PR/MR repair CLI (kitlangton/stack), installs `stack`
 
-      # Ralph - iterative AI loop utility
-      ralph
-
       # Script packages (wrapped with dependencies)
       cloudflare-zero-wire-changes # New or changed Cloudflare Radar Zero Wire briefings
       myip # Public IP with geolocation
@@ -862,9 +858,6 @@ in
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       inputs.onwatch.packages.${pkgs.stdenv.hostPlatform.system}.default
     ]
-    ++ lib.optionals (userApps.grove.enable or false) [
-      inputs.grove.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ]
     ++ lib.optionals (userApps.google-cloud-sdk.enable or false) [
       (stable.google-cloud-sdk.withExtraComponents [
         stable.google-cloud-sdk.components.gke-gcloud-auth-plugin
@@ -872,9 +865,6 @@ in
     ]
     ++ lib.optionals (userApps.azure-cli.enable or false) [
       azure-cli
-    ]
-    ++ lib.optionals (userApps.sidecar.enable or false) [
-      sidecar
     ]
     ++ lib.optionals (userApps.okta.enable or false) [
       okta-cli-client

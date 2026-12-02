@@ -125,8 +125,6 @@ let
         (entry "g" "Restart Ghostty" "killall ghostty; ghostty &")
       ])
 
-      # [g] Grove
-      (entry "g" "Grove" "ghostty -e grove")
     ] ++ lib.optionals jagpiEnabled [
       # Plain j at the top level, not inside Apps or Web.
       (entry "j" "Jagpi (Ghostty)" (lib.getExe jagpiGhostty))

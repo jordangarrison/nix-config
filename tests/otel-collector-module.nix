@@ -63,6 +63,28 @@ let
     rotatedLogs = lib.elem "/var/log/nginx/*.log" cfg.services.logrotate.settings.nginx.files;
     noQueryStringInAccessLog = !(lib.hasInfix "$request_uri" cfg.services.nginx.commonHttpConfig)
       && lib.hasInfix ''"path":"$uri"'' cfg.services.nginx.commonHttpConfig;
+    t3codeReceiver = settings.receivers."otlp/t3code".protocols.http.endpoint == "127.0.0.1:4320"
+      && !(settings.receivers."otlp/t3code".protocols ? grpc)
+      && !(lib.elem 4320 cfg.networking.firewall.allowedTCPPorts);
+    t3codeSignals = lib.all (signal:
+      let pipeline = settings.service.pipelines."${signal}/t3code";
+      in pipeline.receivers == [ "otlp/t3code" ]
+        && pipeline.processors == [ "memory_limiter" "resource/t3code" "batch" ]
+        && pipeline.exporters == [ "otlphttp/maple" ]
+    ) [ "traces" "logs" "metrics" ];
+    t3codeIdentity = lib.elem { key = "service.namespace"; value = "t3code"; action = "upsert"; }
+      settings.processors."resource/t3code".attributes
+      && lib.elem { key = "deployment.environment.name"; value = "homelab"; action = "upsert"; }
+        settings.processors."resource/t3code".attributes
+      && !(lib.any (attribute: attribute.key == "service.name") settings.processors."resource/t3code".attributes);
+    t3codeEnvironment = let env = cfg.systemd.services.t3code.environment;
+      in env.T3CODE_OTLP_TRACES_URL == "http://127.0.0.1:4320/v1/traces"
+        && env.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4320/v1/metrics"
+        && env.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4320/v1/logs"
+        && !(env ? OTEL_EXPORTER_OTLP_ENDPOINT)
+        && !(env ? T3CODE_OTLP_HEADERS);
+    noT3codeCollectorDependency = !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.requires)
+      && !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.after);
     otherHostsUnchanged = lib.all (host: !flake.nixosConfigurations.${host}.config.services.opentelemetry-collector.enable) [
       "opportunity" "discovery" "voyager" "voyager-installer"
     ];

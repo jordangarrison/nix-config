@@ -9,6 +9,7 @@
     # Include the results of the hardware scan.
     ./hardware-configuration.nix
     ../../modules/nixos/t3code.nix
+    ../../modules/nixos/t3code-telemetry.nix
   ];
 
   # Bootloader.

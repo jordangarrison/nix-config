@@ -15,6 +15,7 @@ settings are unchanged. This collector is not an agent-telemetry proxy.
 | `filelog/nginx-error` | `nginx-error` | `/var/log/nginx/error.log`, nginx text format, warn and above, with parsed time/severity. |
 | nginx `ngx_otel_module` | `nginx` | Request spans at 1% sampling, via loopback OTLP/gRPC to the collector. Query strings, user agents, and client socket addresses/ports are removed before export. |
 | Executor OTLP/HTTP | Preserved from Executor | Application traces, logs, and metrics. All carry `service.namespace=executor`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
+| T3 Code OTLP/HTTP | Preserved from T3 Code | Server traces, logs, and metrics via loopback `127.0.0.1:4320` (`modules/nixos/t3code-telemetry.nix`). Uses `T3CODE_OTLP_*_URL` so child agent shells do not inherit `OTEL_*`. All carry `service.namespace=t3code`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
 
 nginx's defaults use its prefix for access logs and stderr for errors. This
 module declares both paths explicitly. nixpkgs' existing logrotate rule rotates

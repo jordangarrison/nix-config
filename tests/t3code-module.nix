@@ -23,7 +23,15 @@ let
   enabled = (mkSystem {
     services.t3code = { enable = true; user = "developer"; };
   }).config;
+  withOtlp = (mkSystem {
+    services.t3code = {
+      enable = true;
+      user = "developer";
+      otlpEndpoint = "http://127.0.0.1:4320/";
+    };
+  }).config;
   service = enabled.systemd.services.t3code;
+  otlpService = withOtlp.systemd.services.t3code;
   host = flake.nixosConfigurations.endeavour.config;
   jagpi = host.home-manager.users.jordangarrison.services.jagpi;
   proxy = host.services.nginx.virtualHosts."t3code.jordangarrison.dev";
@@ -51,6 +59,13 @@ let
     correctBackend = proxy.locations."/".proxyPass == "http://127.0.0.1:3773";
     tailnetOnly = lib.hasInfix "allow 100.64.0.0/10;" proxy.locations."/".extraConfig
       && lib.hasInfix "deny all;" proxy.locations."/".extraConfig;
+    otlpDisabledByDefault = !(service.environment ? T3CODE_OTLP_TRACES_URL)
+      && !(service.environment ? T3CODE_OTLP_METRICS_URL)
+      && !(service.environment ? T3CODE_OTLP_LOGS_URL);
+    otlpScopedToT3code = otlpService.environment.T3CODE_OTLP_TRACES_URL == "http://127.0.0.1:4320/v1/traces"
+      && otlpService.environment.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4320/v1/metrics"
+      && otlpService.environment.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4320/v1/logs"
+      && !(otlpService.environment ? OTEL_EXPORTER_OTLP_ENDPOINT);
   };
 in
 assert lib.assertMsg (lib.all (x: x) (builtins.attrValues results)) "T3 Code module checks failed";

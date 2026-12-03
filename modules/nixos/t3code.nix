@@ -24,6 +24,11 @@ in
       defaultText = lib.literalExpression ''"''${config.users.users.''${config.services.t3code.user}.home}/.local/share/t3code-server"'';
       description = "Persistent T3 home, separate from the desktop's ~/.t3.";
     };
+    otlpEndpoint = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Optional OTLP/HTTP base URL (without trailing /v1/*) for T3 Code traces, metrics, and logs.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -68,7 +73,16 @@ in
         T3CODE_HOME = cfg.dataDir;
         # Preserve the provider/tool PATH in shells spawned by agents.
         __NIXOS_SET_ENVIRONMENT_DONE = "1";
-      };
+      } // lib.optionalAttrs (cfg.otlpEndpoint != null) (
+        let base = lib.removeSuffix "/" cfg.otlpEndpoint;
+        in {
+          # Use T3CODE_OTLP_*_URL instead of OTEL_EXPORTER_OTLP_ENDPOINT so
+          # child agent shells do not inherit the collector endpoint.
+          T3CODE_OTLP_TRACES_URL = "${base}/v1/traces";
+          T3CODE_OTLP_METRICS_URL = "${base}/v1/metrics";
+          T3CODE_OTLP_LOGS_URL = "${base}/v1/logs";
+        }
+      );
       # This is the user's coding environment, not an isolated multi-user
       # service: agents need worktrees, credentials, Nix and development tools.
       serviceConfig = {

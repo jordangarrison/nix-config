@@ -1002,11 +1002,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796269632,
-        "narHash": "sha256-JDxNEYMfVoskvZxoo/M8DnZHe9cN619Rliuw9SYfqlo=",
+        "lastModified": 1796270630,
+        "narHash": "sha256-6Egn9wO5TG8iplPaDzhwvRqMXuhVGZw176hvX1Rpzds=",
         "ref": "refs/heads/main",
-        "rev": "2e2f679987fba1adba70618e3e70b694d611b15f",
-        "revCount": 56,
+        "rev": "22045f7da45e4499495107f0acd07efd30c30066",
+        "revCount": 57,
         "type": "git",
         "url": "ssh://forgejo@forgejo.jordangarrison.dev/jordangarrison/cg.git"
       },

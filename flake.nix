@@ -297,7 +297,7 @@
           # The guarded command runs on endeavour. Avoid its stale SSH alias.
           endeavour = "localhost";
           discovery = "discovery";
-          # Laptop: manual deploys only (`deploy .#opportunity`), not deploy-always-on.
+          # Laptop: manual deploys only (`nix run .#deploy-opportunity`), not deploy-always-on.
           opportunity = "opportunity.owl-yo.ts.net";
         };
       };
@@ -314,6 +314,17 @@
             ++ (with pkgs; [ bash coreutils jq nix openssh util-linux ]);
           description = "Build, test, and confirm deployment of the always-on NixOS fleet";
         };
+      packages.x86_64-linux.deploy-opportunity =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          mkScript = pkgs.callPackage ./lib/mkScript.nix { };
+        in mkScript {
+          name = "deploy-opportunity";
+          script = ./packages/deploy-opportunity/deploy-opportunity.sh;
+          deps = [ self.packages.x86_64-linux.deploy-rs ]
+            ++ (with pkgs; [ bash coreutils jq nix openssh util-linux ]);
+          description = "Build, test, and confirm deployment of the opportunity laptop";
+        };
 
       # Add deployChecks alongside (not instead of) the existing module checks.
       checks.x86_64-linux.deploy-schema =
@@ -326,7 +337,9 @@
           nativeBuildInputs = [ pkgs.python3 pkgs.bash pkgs.shellcheck pkgs.jq pkgs.util-linux ];
         } ''
           shellcheck ${./packages/deploy-always-on/deploy-always-on.sh}
+          shellcheck ${./packages/deploy-opportunity/deploy-opportunity.sh}
           python3 ${./tests/deploy-wrapper.py} ${./packages/deploy-always-on/deploy-always-on.sh}
+          python3 ${./tests/deploy-opportunity-wrapper.py} ${./packages/deploy-opportunity/deploy-opportunity.sh}
           touch "$out"
         '';
       checks.x86_64-linux.deploy-policy =

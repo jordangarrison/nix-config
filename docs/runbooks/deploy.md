@@ -108,9 +108,8 @@ Excluded deliberately:
 - **voyager** currently runs Omarchy, per Jordan. Its NixOS configuration,
   including its no-suspend and `machine.type = "desktop"` invariants, is untouched.
 - **opportunity** is a laptop, not part of this always-on fleet. It is a manual
-  deploy-rs target at `opportunity.owl-yo.ts.net`. The upstream selector is
-  `deploy .#opportunity`; use the pinned, immutable-source commands below instead
-  of relying on a CLI on PATH. Bootstrap Nix trust first.
+  deploy-rs target at `opportunity.owl-yo.ts.net`, deployed with
+  `nix run .#deploy-opportunity` (see below). Bootstrap Nix trust first.
   **Do not run bare `deploy` or `deploy .`: upstream selects every deploy-rs node,
   including the laptop, without the wrapper's confirmation gate.**
 - **jordangarrison@normandy** is standalone Home Manager on WSL/Ubuntu.
@@ -260,27 +259,23 @@ same command for localhost to check that without changing the hosts.
 
 ## Manual opportunity deployment after bootstrap
 
-Run on endeavour. Capture one immutable source before building; keep this value
-through test and switch, even if the checkout changes. The pinned CLI needs no
-installation on PATH:
+Run on endeavour in an interactive terminal:
 
 ```bash
-snapshot=$(nix flake metadata --json --no-update-lock-file . | jq -er .path)
-nix build --no-link "$snapshot#deploy.nodes.opportunity.profiles.system.path" \
-  --no-update-lock-file --option builders ''
-# Warn the laptop user first: this changes running services and the system profile.
-nix run "$snapshot#deploy-rs" -- --test \
-  --targets "$snapshot#opportunity.system" -- --no-update-lock-file
+nix run .#deploy-opportunity
 ```
 
-Inspect system and user failed units and the desktop session. **Stop and obtain
-Jordan's explicit switch approval.** Upstream does not ask by default. Only after
-approval, using the same `snapshot` from above:
+For local validation without contacting the laptop:
 
 ```bash
-nix run "$snapshot#deploy-rs" -- --targets "$snapshot#opportunity.system" \
-  -- --no-update-lock-file
+nix run .#deploy-opportunity -- --build-only
 ```
+
+The wrapper pins one immutable snapshot, builds `opportunity`'s system profile
+locally, records the current system and manual recovery command over SSH, runs
+`deploy --test`, and asks once before switching and updating the boot loader.
+No `--yes` or unattended mode exists. Inspect system and user failed units and
+the desktop session before answering `y`.
 
 Read the live-test/profile and manual recovery limits below before either phase.
 This path is for a host whose Nix trust bootstrap is already active; the first

@@ -11,6 +11,13 @@ let
   tailscaleBin = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 in
 {
+  imports = [ ../../modules/darwin/host-telemetry.nix ];
+
+  services.hostTelemetry = {
+    enable = true;
+    hostName = "H952L3DPHH";
+    t3code.enable = true;
+  };
 
   # Determinate Nix owns /etc/nix/nix.conf (nix.enable = false), so nix.settings
   # does nothing here. Its nix.conf includes nix.custom.conf, which we own.

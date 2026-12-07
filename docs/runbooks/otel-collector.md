@@ -1,7 +1,26 @@
-# Endeavour telemetry collector
+# Fleet & endeavour telemetry collector
 
-`modules/nixos/otel-collector.nix` sends host metrics and system/nginx logs to
-Maple over **loopback OTLP/HTTP**. It also relays the personal self-hosted
+`modules/nixos/host-telemetry.nix` (NixOS) and `modules/darwin/host-telemetry.nix`
+(macOS) provide the shared always-on OTel collector across `endeavour`,
+`opportunity`, `discovery`, and `H952L3DPHH`. Remote hosts listen on loopback
+`127.0.0.1:4318` (HTTP) and `127.0.0.1:4317` (gRPC), collect `hostmetrics`
+(and `journald` on NixOS), auto-wire `T3CODE_OTLP_*_URL`, and ship over
+Tailscale HTTPS to `https://maple.jordangarrison.dev` (or any pluggable
+`services.hostTelemetry.exporters` backend).
+
+One-time ingest key setup on remote hosts (read the key privately on `endeavour`
+with `sudo cat /var/lib/maple-secrets/ingest-key`):
+
+- **NixOS (`opportunity`, `discovery`):** place the key at
+  `/var/lib/maple-secrets/ingest-key` (root-owned, mode `0600`), then
+  `sudo systemctl start opentelemetry-collector`. The unit stays dormant
+  (`ConditionPathExists`) until the file exists.
+- **macOS (`H952L3DPHH`):** place the key at `~/.config/maple/ingest-key`
+  (mode `0600`). The launchd user agent watches that path via
+  `KeepAlive.PathState` and starts automatically once present.
+
+`modules/nixos/otel-collector.nix` extends the shared base for `endeavour` with
+local Maple loopback wiring, `/mnt/gemini` metrics, and system/nginx logs. It also relays the personal self-hosted
 Executor's OTLP signals from Docker. Datadog and the Claude Code/Codex telemetry
 settings are unchanged. This collector is not an agent-telemetry proxy.
 

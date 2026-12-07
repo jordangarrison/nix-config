@@ -85,8 +85,48 @@ let
         && !(env ? T3CODE_OTLP_HEADERS);
     noT3codeCollectorDependency = !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.requires)
       && !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.after);
+    remoteNixosHosts = lib.all (host:
+      let
+        hcfg = flake.nixosConfigurations.${host}.config;
+        hcol = hcfg.services.opentelemetry-collector;
+        hs = hcol.settings;
+        hunit = hcfg.systemd.services.opentelemetry-collector;
+        hvars = hcfg.environment.sessionVariables;
+      in hcol.enable
+        && hcol.package.pname == "otelcol-contrib"
+        && hs.receivers."otlp/local".protocols.http.endpoint == "127.0.0.1:4318"
+        && hs.receivers."otlp/local".protocols.grpc.endpoint == "127.0.0.1:4317"
+        && !(lib.elem 4317 hcfg.networking.firewall.allowedTCPPorts)
+        && !(lib.elem 4318 hcfg.networking.firewall.allowedTCPPorts)
+        && hs.exporters."otlphttp/maple".endpoint == "https://maple.jordangarrison.dev"
+        && hs.exporters."otlphttp/maple".headers."x-maple-ingest-key" == "\${env:MAPLE_INGEST_KEY}"
+        && hunit.unitConfig.ConditionPathExists == "/var/lib/maple-secrets/ingest-key"
+        && hunit.serviceConfig.LoadCredential == [ "ingest-key:/var/lib/maple-secrets/ingest-key" ]
+        && lib.all (signal:
+          let p = hs.service.pipelines."${signal}/otlp";
+          in p.receivers == [ "otlp/local" ]
+            && p.processors == [ "memory_limiter" "resource/otlp" "batch" ]
+            && p.exporters == [ "otlphttp/maple" ]
+        ) [ "traces" "logs" "metrics" ]
+        && hs.service.pipelines ? metrics
+        && hs.service.pipelines ? "logs/journal"
+        && hvars.T3CODE_OTLP_TRACES_URL == "http://127.0.0.1:4318/v1/traces"
+        && hvars.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4318/v1/metrics"
+        && hvars.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4318/v1/logs"
+        && !(hvars ? OTEL_EXPORTER_OTLP_ENDPOINT)
+    ) [ "opportunity" "discovery" ];
+    darwinHostCollector = let
+      dcfg = flake.darwinConfigurations.H952L3DPHH.config;
+      agent = dcfg.launchd.user.agents.opentelemetry-collector.serviceConfig;
+      dvars = dcfg.environment.variables;
+    in agent.RunAtLoad
+      && agent.KeepAlive.PathState == { "/Users/jordan.garrison/.config/maple/ingest-key" = true; }
+      && dvars.T3CODE_OTLP_TRACES_URL == "http://127.0.0.1:4318/v1/traces"
+      && dvars.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4318/v1/metrics"
+      && dvars.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4318/v1/logs"
+      && !(dvars ? OTEL_EXPORTER_OTLP_ENDPOINT);
     otherHostsUnchanged = lib.all (host: !flake.nixosConfigurations.${host}.config.services.opentelemetry-collector.enable) [
-      "opportunity" "discovery" "voyager" "voyager-installer"
+      "voyager" "voyager-installer"
     ];
   };
 in

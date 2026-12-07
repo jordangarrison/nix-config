@@ -7,6 +7,7 @@
 {
   imports = [ # Include the results of the hardware scan.
     ./hardware-configuration.nix
+    ../../modules/nixos/host-telemetry.nix
   ];
 
   # Bootloader.
@@ -32,6 +33,11 @@
     ];
 
   networking.hostName = "opportunity"; # Define your hostname.
+
+  services.hostTelemetry = {
+    enable = true;
+    t3code.enable = true;
+  };
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
   # Configure network proxy if necessary

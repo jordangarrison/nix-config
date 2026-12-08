@@ -8,16 +8,34 @@
 Tailscale HTTPS to `https://maple.jordangarrison.dev` (or any pluggable
 `services.hostTelemetry.exporters` backend).
 
-One-time ingest key setup on remote hosts (read the key privately on `endeavour`
-with `sudo cat /var/lib/maple-secrets/ingest-key`):
+## Add a new host
 
-- **NixOS (`opportunity`, `discovery`):** place the key at
-  `/var/lib/maple-secrets/ingest-key` (root-owned, mode `0600`), then
-  `sudo systemctl start opentelemetry-collector`. The unit stays dormant
-  (`ConditionPathExists`) until the file exists.
-- **macOS (`H952L3DPHH`):** place the key at `~/.config/maple/ingest-key`
-  (mode `0600`). The launchd user agent watches that path via
-  `KeepAlive.PathState` and starts automatically once present.
+1. **Enable the module** in the host's configuration:
+   - **NixOS** (`hosts/<name>/configuration.nix`): import `../../modules/nixos/host-telemetry.nix` and set `services.hostTelemetry.enable = true;` (add `t3code.enable = true;` if T3 Code is installed).
+   - **macOS** (`hosts/<name>/configuration.nix`): import `../../modules/darwin/host-telemetry.nix` and set `services.hostTelemetry = { enable = true; hostName = "<name>"; };` (plus `t3code.enable = true;` if needed).
+2. **Deploy** the host. Until the ingest key exists, NixOS stays cleanly dormant (`ConditionPathExists`) and macOS waits via `KeepAlive.PathState`.
+3. **Copy the ingest key** from `endeavour` without printing it to stdout/logs:
+   - **NixOS:**
+     ```sh
+     sudo cat /var/lib/maple-secrets/ingest-key | ssh jordangarrison@<host> '
+       set -euo pipefail
+       sudo mkdir -p /var/lib/maple-secrets && sudo chmod 0700 /var/lib/maple-secrets
+       sudo sh -c "umask 077 && cat > /var/lib/maple-secrets/ingest-key && chmod 0600 /var/lib/maple-secrets/ingest-key"
+       sudo systemctl start opentelemetry-collector.service
+     '
+     ```
+   - **macOS:**
+     ```sh
+     sudo cat /var/lib/maple-secrets/ingest-key | ssh <user>@<host> '
+       set -euo pipefail
+       umask 077 && mkdir -p ~/.config/maple
+       cat > ~/.config/maple/ingest-key && chmod 0600 ~/.config/maple/ingest-key
+     '
+     ```
+4. **Verify**:
+   - **NixOS:** `systemctl is-active opentelemetry-collector.service`, `ss -tln | grep -E '4317|4318'`, and `journalctl -u opentelemetry-collector.service --since "2 minutes ago" -p warning`.
+   - **macOS:** `launchctl list | grep opentelemetry-collector`, `lsof -nP -iTCP:4317,4318 -sTCP:LISTEN`, and `tail ~/Library/Logs/opentelemetry-collector/stderr.log`.
+5. **Update tests** in `tests/otel-collector-module.nix` if the host should be covered by the fleet check.
 
 `modules/nixos/otel-collector.nix` extends the shared base for `endeavour` with
 local Maple loopback wiring, `/mnt/gemini` metrics, and system/nginx logs. It also relays the personal self-hosted

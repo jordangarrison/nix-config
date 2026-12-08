@@ -180,6 +180,7 @@ Read the focused guidance before changing the corresponding subsystem:
 | nvf/Neovim | `users/jordangarrison/tools/nvim/README.md` |
 | Super Productivity server, app, or sync | `modules/super-productivity/README.md` |
 | Deployment, deploy-rs, or `nh` test/switch (including from T3 Code or jagpi) | `docs/runbooks/deploy.md` |
+| Adding a host, Maple, or OTel telemetry | `docs/runbooks/otel-collector.md`, `docs/runbooks/maple.md` |
 | Herdr persistence, updates, recovery, or agent resume | `docs/runbooks/herdr.md`, `modules/home/herdr/` and `modules/home/herdr-app/` |
 | Agent configuration and routing | `users/jordangarrison/agents/AGENTS.md` |
 | Skills | `users/jordangarrison/skills/CLAUDE.md` |

@@ -83,6 +83,11 @@ let
         && env.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4320/v1/logs"
         && !(env ? OTEL_EXPORTER_OTLP_ENDPOINT)
         && !(env ? T3CODE_OTLP_HEADERS);
+    t3codeSessionEnvironment = let env = cfg.environment.sessionVariables;
+      in env.T3CODE_OTLP_TRACES_URL == "http://127.0.0.1:4320/v1/traces"
+        && env.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4320/v1/metrics"
+        && env.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4320/v1/logs"
+        && !(env ? OTEL_EXPORTER_OTLP_ENDPOINT);
     noT3codeCollectorDependency = !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.requires)
       && !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.t3code.after);
     remoteNixosHosts = lib.all (host:
@@ -125,6 +130,12 @@ let
       && dvars.T3CODE_OTLP_METRICS_URL == "http://127.0.0.1:4318/v1/metrics"
       && dvars.T3CODE_OTLP_LOGS_URL == "http://127.0.0.1:4318/v1/logs"
       && !(dvars ? OTEL_EXPORTER_OTLP_ENDPOINT);
+    darwinT3codeGuiEnvironment = let
+      agent = flake.darwinConfigurations.H952L3DPHH.config.launchd.user.agents.t3code-telemetry-environment.serviceConfig;
+    in agent.RunAtLoad
+      && lib.all (signal: lib.any (lib.hasInfix
+        "/bin/launchctl setenv T3CODE_OTLP_${lib.toUpper signal}_URL http://127.0.0.1:4318/v1/${signal}"
+      ) agent.ProgramArguments) [ "traces" "metrics" "logs" ];
     otherHostsUnchanged = lib.all (host: !flake.nixosConfigurations.${host}.config.services.opentelemetry-collector.enable) [
       "voyager" "voyager-installer"
     ];

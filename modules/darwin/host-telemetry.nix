@@ -7,6 +7,11 @@
 # more pluggable OTLP/HTTP backends (Maple by default).
 let
   cfg = config.services.hostTelemetry;
+  t3codeEnvironment = {
+    T3CODE_OTLP_TRACES_URL = "http://${cfg.otlp.httpEndpoint}/v1/traces";
+    T3CODE_OTLP_METRICS_URL = "http://${cfg.otlp.httpEndpoint}/v1/metrics";
+    T3CODE_OTLP_LOGS_URL = "http://${cfg.otlp.httpEndpoint}/v1/logs";
+  };
   yamlFormat = pkgs.formats.yaml { };
   userHome = "/Users/${config.system.primaryUser}";
   logDir = "${userHome}/Library/Logs/opentelemetry-collector";
@@ -167,7 +172,7 @@ in
       enable = lib.mkOption {
         type = lib.types.bool;
         default = false;
-        description = "Export T3CODE_OTLP_*_URL in user shells targeting this collector's loopback HTTP endpoint.";
+        description = "Export T3CODE_OTLP_*_URL for user shells and GUI apps targeting this collector's loopback HTTP endpoint.";
       };
     };
 
@@ -233,10 +238,16 @@ ${config.system.primaryUser}/.config/maple/ingest-key"
       };
     };
 
-    environment.variables = lib.mkIf cfg.t3code.enable {
-      T3CODE_OTLP_TRACES_URL = "http://${cfg.otlp.httpEndpoint}/v1/traces";
-      T3CODE_OTLP_METRICS_URL = "http://${cfg.otlp.httpEndpoint}/v1/metrics";
-      T3CODE_OTLP_LOGS_URL = "http://${cfg.otlp.httpEndpoint}/v1/logs";
+    environment.variables = lib.mkIf cfg.t3code.enable t3codeEnvironment;
+
+    # Apps started from Spotlight or the Dock do not read shell profiles.
+    launchd.user.agents.t3code-telemetry-environment = lib.mkIf cfg.t3code.enable {
+      serviceConfig = {
+        RunAtLoad = true;
+        ProgramArguments = [ "/bin/sh" "-ec" (lib.concatStringsSep "\n" (lib.mapAttrsToList (name: url:
+          "/bin/launchctl setenv ${name} ${lib.escapeShellArg url}"
+        ) t3codeEnvironment)) ];
+      };
     };
   };
 }

@@ -25,6 +25,12 @@ in
     }) [ "traces" "logs" "metrics" ]);
   };
 
+  environment.sessionVariables = {
+    T3CODE_OTLP_TRACES_URL = "http://${endpoint}/v1/traces";
+    T3CODE_OTLP_METRICS_URL = "http://${endpoint}/v1/metrics";
+    T3CODE_OTLP_LOGS_URL = "http://${endpoint}/v1/logs";
+  };
+
   services.t3code.otlpEndpoint =
     "http://${config.services.opentelemetry-collector.settings.receivers."otlp/t3code".protocols.http.endpoint}";
 }

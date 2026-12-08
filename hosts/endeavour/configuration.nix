@@ -16,6 +16,9 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Build aarch64-linux SD images and deploy-rs closures for Raspberry Pis locally.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   # Additional drives
   # ──────────────────────────────────────────────────────────────────
   # hubble - Seagate Backup Plus Drive (NTFS, 931.5G) - archives/backup

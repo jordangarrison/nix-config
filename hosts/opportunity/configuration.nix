@@ -14,6 +14,9 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Build aarch64-linux SD images for Raspberry Pis locally.
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+
   # Use latest kernel.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 

@@ -289,16 +289,23 @@
         magicRollback = true;
         activationTimeout = 600;
         confirmTimeout = 60;
-        nodes = builtins.mapAttrs (name: hostname: {
-          inherit hostname;
-          profiles.system.path =
-            deploy-rs.lib.x86_64-linux.activate.nixos self.nixosConfigurations.${name};
-        }) {
+        nodes = builtins.mapAttrs (name: hostname:
+          let
+            cfg = self.nixosConfigurations.${name};
+            arch = cfg.pkgs.stdenv.hostPlatform.system;
+          in {
+            inherit hostname;
+            profiles.system.path =
+              deploy-rs.lib.${arch}.activate.nixos cfg;
+          }
+        ) {
           # The guarded command runs on endeavour. Avoid its stale SSH alias.
           endeavour = "localhost";
           discovery = "discovery";
           # Laptop: manual deploys only (`nix run .#deploy-opportunity`), not deploy-always-on.
           opportunity = "opportunity.owl-yo.ts.net";
+          # Raspberry Pi 4 (aarch64-linux): deploy via `nix run .#deploy-rs -- .#curiosity`.
+          curiosity = "curiosity.owl-yo.ts.net";
         };
       };
 
@@ -324,6 +331,16 @@
           deps = [ self.packages.x86_64-linux.deploy-rs ]
             ++ (with pkgs; [ bash coreutils jq nix openssh util-linux ]);
           description = "Build, test, and confirm deployment of the opportunity laptop";
+        };
+      packages.x86_64-linux.flash-rpi =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          mkScript = pkgs.callPackage ./lib/mkScript.nix { };
+        in mkScript {
+          name = "flash-rpi";
+          script = ./packages/flash-rpi/flash-rpi.sh;
+          deps = with pkgs; [ bash coreutils findutils gawk gnugrep gnused nix parted python3 util-linux zstd ];
+          description = "Build and flash a Raspberry Pi NixOS SD image with optional Wi-Fi setup";
         };
 
       # Add deployChecks alongside (not instead of) the existing module checks.
@@ -387,6 +404,15 @@
 
       checks.x86_64-linux.pi-extensions =
         nixpkgs.legacyPackages.x86_64-linux.callPackage ./tests/pi-extensions { };
+
+      checks.x86_64-linux.flash-rpi =
+        let pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        in pkgs.runCommand "flash-rpi-checks" {
+          nativeBuildInputs = [ pkgs.shellcheck ];
+        } ''
+          shellcheck ${./packages/flash-rpi/flash-rpi.sh}
+          touch "$out"
+        '';
 
       nixosConfigurations = {
         "endeavour" = nixpkgs.lib.nixosSystem {
@@ -821,6 +847,21 @@
             }
           ];
         };
+        # Reusable headless Raspberry Pi 3 / 4 base image (Ethernet + Wi-Fi + Tailscale).
+        # Add ./modules/nixos/deploy-target.nix when wiring a named Pi into deploy.nodes.
+        "rpi-base" = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./modules/nixos/raspberry-pi.nix
+            { networking.hostName = "rpi-base"; }
+          ];
+        };
+        "curiosity" = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/curiosity/configuration.nix
+          ];
+        };
       };
 
       darwinConfigurations = {
@@ -922,5 +963,21 @@
 
       packages.x86_64-linux.voyager-iso =
         self.nixosConfigurations.voyager-installer.config.system.build.isoImage;
+
+      # Raspberry Pi SD card images (aarch64-linux, works on Pi 3 and Pi 4).
+      # Built via: nix run .#flash-rpi -- <host>
+      packages.aarch64-linux =
+        let
+          mkRpiSdImage = cfg:
+            (cfg.extendModules {
+              modules = [
+                "${nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
+                { sdImage.compressImage = false; }
+              ];
+            }).config.system.build.sdImage;
+        in {
+          rpi-base-sd-image = mkRpiSdImage self.nixosConfigurations.rpi-base;
+          curiosity-sd-image = mkRpiSdImage self.nixosConfigurations.curiosity;
+        };
     };
 }

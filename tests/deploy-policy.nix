@@ -3,10 +3,11 @@ let
   inherit (flake.inputs.nixpkgs) lib;
   deploy = flake.deploy;
   results = {
-    explicitFleet = builtins.attrNames deploy.nodes == [ "discovery" "endeavour" "opportunity" ];
+    explicitFleet = builtins.attrNames deploy.nodes == [ "curiosity" "discovery" "endeavour" "opportunity" ];
     localWorkstation = deploy.nodes.endeavour.hostname == "localhost";
     discoveryMagicDNS = deploy.nodes.discovery.hostname == "discovery";
     opportunityFQDN = deploy.nodes.opportunity.hostname == "opportunity.owl-yo.ts.net";
+    curiosityFQDN = deploy.nodes.curiosity.hostname == "curiosity.owl-yo.ts.net";
     noRootSSH = deploy.sshUser == "jordangarrison" && deploy.user == "root";
     noninteractiveSudo = deploy.sudo == "sudo -n -u" && !deploy.interactiveSudo;
     localBuild = !deploy.remoteBuild;
@@ -20,7 +21,7 @@ let
       lib.sort builtins.lessThan
         (lib.unique flake.nixosConfigurations.${name}.config.nix.settings.trusted-users)
       == [ "jordangarrison" "root" ]
-    ) [ "endeavour" "discovery" "opportunity" ];
+    ) [ "curiosity" "endeavour" "discovery" "opportunity" ];
     nonTargetTrust = lib.all (name:
       !(builtins.elem "jordangarrison"
         flake.nixosConfigurations.${name}.config.nix.settings.trusted-users)

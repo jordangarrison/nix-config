@@ -62,9 +62,8 @@ host=$(jq -er '.nodes.opportunity.hostname' <<< "$definition")
 
 record=$(mktemp "$state_dir/before-opportunity-$(date +%Y%m%dT%H%M%S)-XXXXXX.txt")
 printf 'Snapshot: %s\n' "$snapshot" | tee "$record"
-# shellcheck disable=SC2029
 current=$(ssh "${ssh_opts[@]}" "$ssh_user@$host" \
-  "test \"$(hostname -s)\" = 'opportunity' && readlink -f /run/current-system")
+  'test "$(hostname -s)" = opportunity && readlink -f /run/current-system')
 if [[ $current != /nix/store/* || $current == *$'\n'* ]]; then
   echo 'Invalid current-system path from opportunity; stopping before live test.' >&2
   exit 1

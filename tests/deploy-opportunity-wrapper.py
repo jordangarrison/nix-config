@@ -83,6 +83,9 @@ class OpportunityDeploymentGates(unittest.TestCase):
         result, calls, record = self.run_wrapper(answer=b"y\n")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("opportunity (opportunity.owl-yo.ts.net): /nix/store/old-opportunity-system", record)
+        ssh_calls = [c for c in calls if c[0] == "ssh"]
+        self.assertEqual(len(ssh_calls), 1)
+        self.assertIn("$(hostname -s)", ssh_calls[0][-1])
         deploys = [c for c in calls if c[0] == "deploy"]
         self.assertEqual(len(deploys), 2)
         self.assertIn("--test", deploys[0])

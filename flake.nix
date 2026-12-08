@@ -121,6 +121,10 @@
       url = "github:jordangarrison/bingo";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    garage = {
+      url = "github:jordangarrison/garage";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     lakeline-cg = {
       url = "git+ssh://forgejo@forgejo.jordangarrison.dev/jordangarrison/cg.git";
     };
@@ -257,6 +261,7 @@
       drawl,
       tic-tac-toe-4-in-a-row,
       bingo,
+      garage,
       lakeline-cg,
       floai,
       jagpi,
@@ -457,6 +462,7 @@
             ./modules/nixos/nginx-tracing.nix
             ./modules/nixos/isp-snitch.nix
             ./modules/nixos/norish.nix
+            ./modules/nixos/garage-hub.nix
             ./modules/nixos/drawl.nix
             ./modules/nixos/tic-tac-toe-4-in-a-row.nix
             ./modules/nixos/bingo.nix
@@ -488,6 +494,7 @@
             drawl.nixosModules.default
             tic-tac-toe-4-in-a-row.nixosModules.default
             bingo.nixosModules.default
+            garage.nixosModules.hub
             lakeline-cg.nixosModules.default
             isp-snitch.nixosModules.default
             (

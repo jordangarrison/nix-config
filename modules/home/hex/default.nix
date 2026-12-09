@@ -6,11 +6,12 @@
   programs.hex = lib.mkIf (userApps.hex.enable or false) {
     enable = true;
     autostart = true;
-    # GNOME uses GlobalShortcuts; Niri also binds this directly in ../niri.
-    # Handy keeps Super+Shift+D.
+    # GNOME uses GlobalShortcuts. Niri binds this and Super+Shift+D
+    # directly in ../niri.
     shortcut = "control+option+space"; # Ctrl+Alt+Space on Linux
     settings.shortcut_mode = "toggle";
-    model = "parakeet_v3";
+    # Streams while you talk, so no wait at stop. English only.
+    model = "parakeet_unified_en";
     # Download explicitly as the desktop user, never during activation/build.
     installModel = false;
   };

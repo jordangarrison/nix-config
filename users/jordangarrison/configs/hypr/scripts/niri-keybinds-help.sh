@@ -15,8 +15,9 @@ Super + Shift + F         → File manager (Nautilus)
 Super + Space             → App launcher (Noctalia)
 Super + Semicolon         → Emoji picker (rofimoji)
 Ctrl + Alt + Space        → Voice dictation toggle (Hex, when enabled)
-Super + Shift + D         → Voice dictation with post-processing (Handy)
-Super + Ctrl + Alt + Shift + 5 → Voice dictation toggle (Handy)
+Super + Shift + D         → Voice dictation toggle (Hex, else Handy)
+Super + Shift + V         → Paste last dictation (Hex)
+Super + Ctrl + Alt + Shift + 5 → Voice dictation toggle (Hex, else Handy)
 
 [WINDOW CONTROLS]
 Super + Q                 → Close window

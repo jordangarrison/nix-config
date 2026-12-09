@@ -40,7 +40,8 @@ Wallpaper is managed separately via **swaybg**.
 | `Mod+N` | Obsidian |
 | `Mod+F` | Yazi file manager (in Ghostty) |
 | `Mod+Shift+F` | Nautilus file manager |
-| `Mod+Shift+D` | Handy voice dictation with post-processing |
+| `Mod+Shift+D` | Voice dictation toggle: Hex when enabled, else Handy |
+| `Mod+Shift+V` | Hex: paste last dictation again (Hex only) |
 | `Mod+Space` | Noctalia launcher |
 | `Mod+;` | Emoji picker (noctalia) |
 

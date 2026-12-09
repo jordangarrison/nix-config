@@ -10,6 +10,13 @@
 
 let
   homeDirectory = config.home.homeDirectory;
+  # One dictation tool owns the mic: Hex replaces Handy when enabled.
+  hexEnabled = config.programs.hex.enable or false;
+  dictationToggle =
+    if hexEnabled then
+      [ (lib.getExe config.programs.hex.package) "dictation" "toggle" ]
+    else
+      [ "handy" "--toggle-transcription" "--toggle-post-process" ];
   wallpapersPath = "${homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/wallpapers";
   scriptsPath = "${homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/configs/hypr/scripts";
 
@@ -465,24 +472,21 @@ in
       ];
 
       # Hex - compositor-owned fallback: our portal may lack GlobalShortcuts.
-      "Ctrl+Alt+Space" = lib.mkIf (config.programs.hex.enable or false) {
-        action.spawn = [ (lib.getExe config.programs.hex.package) "dictation" "toggle" ];
+      "Ctrl+Alt+Space" = lib.mkIf hexEnabled {
+        action.spawn = dictationToggle;
         hotkey-overlay.title = "Hex voice dictation";
       };
 
-      # Handy - Voice dictation. Toggles the running instance.
-      "Mod+Ctrl+Alt+Shift+5".action.spawn = [
-        "handy"
-        "--toggle-transcription"
-        "--toggle-post-process"
-      ];
+      # Hex paste-last. Niri's portal refuses Hex's own Ctrl+Alt+V, and
+      # Alt-free keys keep Electron menus from taking focus.
+      "Mod+Shift+V" = lib.mkIf hexEnabled {
+        action.spawn = [ (lib.getExe config.programs.hex.package) "paste-last" ];
+        hotkey-overlay.title = "Hex paste last dictation";
+      };
 
-      # Handy - Voice dictation with post-processing (D for dictation)
-      "Mod+Shift+D".action.spawn = [
-        "handy"
-        "--toggle-transcription"
-        "--toggle-post-process"
-      ];
+      # Voice dictation (D for dictation). Hex when enabled, else Handy.
+      "Mod+Ctrl+Alt+Shift+5".action.spawn = dictationToggle;
+      "Mod+Shift+D".action.spawn = dictationToggle;
 
       # Which-key menu (D for discover)
       "Mod+D".action.spawn = "wlr-which-key-menu";

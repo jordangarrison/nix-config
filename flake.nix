@@ -37,7 +37,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Linux dictation: keep the release tag explicit; update it and the lock together.
     hex = {
-      url = "github:anomalyco/hex/v3.4.0";
+      url = "github:anomalyco/hex/v3.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
@@ -517,9 +517,9 @@
                   okta.enable = true;
                   pup.enable = true;
                   namespace.enable = true;
-                  handy.enable = true;
-                  # Disabled Nov 18: Hex holds the mic and blocks Handy.
-                  hex.enable = false;
+                  # Hex replaces Handy: Hex holds the mic while idle, so the two conflict.
+                  handy.enable = false;
+                  hex.enable = true;
                   herdr.enable = true;
                   herdr-app.enable = true;
                   work.enable = true;
@@ -654,9 +654,9 @@
                   google-cloud-sdk.enable = true;
                   okta.enable = true;
                   pup.enable = true;
-                  handy.enable = true;
-                  # Disabled Nov 18: Hex holds the mic and blocks Handy.
-                  hex.enable = false;
+                  # Hex replaces Handy: Hex holds the mic while idle, so the two conflict.
+                  handy.enable = false;
+                  hex.enable = true;
                   herdr.enable = true;
                   herdr-app.enable = true;
                   work.enable = true;
@@ -826,8 +826,7 @@
                 username = "jordangarrison";
                 homeDirectory = "/home/jordangarrison";
                 apps.trilium.enable = true;
-                # Disabled Nov 18: Hex holds the mic and blocks Handy.
-                apps.hex.enable = false;
+                apps.hex.enable = true;
               };
 
               users.mikayla = {

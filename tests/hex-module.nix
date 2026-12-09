@@ -22,14 +22,11 @@ let
   service = enabled.systemd.user.services.hex;
   host = name: flake.nixosConfigurations.${name}.config;
   home = name: (host name).home-manager.users.jordangarrison;
-  reenabledHome = name: ((flake.nixosConfigurations.${name}.extendModules {
-    modules = [{ users.jordangarrison.apps.hex.enable = lib.mkForce true; }];
-  }).config.home-manager.users.jordangarrison);
   results = {
     disabledHasNoService = !(disabled.systemd.user.services ? hex);
     disabledInstallsNoHex = !(lib.elem enabled.programs.hex.package disabled.home.packages);
     enabledInstallsHex = lib.elem enabled.programs.hex.package enabled.home.packages;
-    pinnedRelease = enabled.programs.hex.package.version == "3.4.0";
+    pinnedRelease = enabled.programs.hex.package.version == "3.7.0";
     graphicalSessionOnly = service.Install.WantedBy == [ "graphical-session.target" ]
       && service.Unit.PartOf == [ "graphical-session.target" ]
       && service.Unit.After == [ "graphical-session.target" ];
@@ -40,28 +37,30 @@ let
     distinctShortcut = enabled.programs.hex.shortcut == "control+option+space"
       && enabled.programs.hex.settings.shortcut_mode == "toggle";
     noAutomaticModelDownload = !(enabled.systemd.user.services ? hex-model)
-      && enabled.programs.hex.model == "parakeet_v3";
-    disabledOnDesktops = lib.all (name:
-      !(host name).users.jordangarrison.apps.hex.enable
-      && !(home name).programs.hex.enable
-      && !((home name).systemd.user.services ? hex)
+      && enabled.programs.hex.model == "parakeet_unified_en";
+    enabledOnDesktops = lib.all (name:
+      (host name).users.jordangarrison.apps.hex.enable
+      && (home name).programs.hex.enable
+      && (home name).programs.hex.autostart
+      && (home name).systemd.user.services ? hex
       && !((home name).systemd.user.services ? hex-model)
-      && !(lib.elem (home name).programs.hex.package (home name).home.packages)
+      && lib.elem (home name).programs.hex.package (home name).home.packages
     ) [ "endeavour" "opportunity" "discovery" ];
-    noNiriShortcut = lib.all (name:
-      !((home name).programs.niri.settings.binds ? "Ctrl+Alt+Space")
+    # Hex holds the mic while idle, so Handy is off where Hex is on.
+    handyReplaced = lib.all (name:
+      !(host name).users.jordangarrison.apps.handy.enable
+      && !((home name).systemd.user.services ? handy)
     ) [ "endeavour" "opportunity" ];
-    reenabledNiriShortcut = lib.all (name:
-      let home = reenabledHome name; in
-      home.programs.hex.enable
-      && home.programs.hex.autostart
-      && home.systemd.user.services ? hex
-      && lib.elem home.programs.hex.package home.home.packages
-      && home.programs.niri.settings.binds."Ctrl+Alt+Space".action.spawn == [
-        (lib.getExe home.programs.hex.package) "dictation" "toggle"
-      ]) [ "endeavour" "opportunity" ];
-    handyUnchanged = lib.all (name: (host name).users.jordangarrison.apps.handy.enable
-      && (home name).systemd.user.services ? handy) [ "endeavour" "opportunity" ];
+    niriDictationIsHex = lib.all (name:
+      let
+        binds = (home name).programs.niri.settings.binds;
+        toggle = [ (lib.getExe (home name).programs.hex.package) "dictation" "toggle" ];
+      in
+      binds."Ctrl+Alt+Space".action.spawn == toggle
+      && binds."Mod+Shift+D".action.spawn == toggle
+      && binds."Mod+Ctrl+Alt+Shift+5".action.spawn == toggle
+      && binds."Mod+Shift+V".action.spawn == [ (lib.getExe (home name).programs.hex.package) "paste-last" ]
+    ) [ "endeavour" "opportunity" ];
     noWslModule = !(flake.homeConfigurations."jordangarrison@normandy".config.programs ? hex);
     darwinPackageKept = lib.any (pkg: (lib.getName pkg) == "hex-dictation")
       flake.darwinConfigurations.H952L3DPHH.config.home-manager.users."jordan.garrison".home.packages;

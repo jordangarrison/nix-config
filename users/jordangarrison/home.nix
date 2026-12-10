@@ -750,6 +750,7 @@ in
 
       td
       readwise-cli # Readwise & Reader CLI
+      (callPackage ../../packages/executor-cli { }) # Executor MCP gateway CLI
       varlock # AI-safe .env files: schemas for agents, secrets for humans
 
       # Apps

@@ -14,7 +14,7 @@ let
   host = "executor.jordangarrison.dev";
   port = 4400;
   dataDir = "/var/lib/executor";
-  version = "2.0.0-beta.36";
+  version = "2.0.0-beta.86";
   # Restrict access to the tailnet. endeavour's host firewall
   # is off, so without this any LAN client sending this Host/SNI gets through.
   tailnetOnly = ''

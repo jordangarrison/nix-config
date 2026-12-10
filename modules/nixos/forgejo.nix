@@ -48,6 +48,12 @@ let
   '';
 in
 {
+  # Each SSH git fetch opens a login session for forgejo. Without linger,
+  # every login starts and stops user@<uid>.service. T3 Code polls the
+  # Forgejo-hosted Investigations repo every few seconds, and that churn
+  # makes NixOS activation fail while it reloads forgejo's user units.
+  users.users.${cfg.user}.linger = true;
+
   services.forgejo = {
     enable = true;
 

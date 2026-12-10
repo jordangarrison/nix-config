@@ -42,6 +42,14 @@ A transcript doc owned by someone else can return 404. Then use `transcripts.ent
 - A Meet call with no Gemini notes, transcript, or recording still gets a short **stub** note: times, people, and an empty Notes section. Calls in the same Meet room close together can share one stub.
 - Done when every conference record and every recorder note on that day maps to exactly one note.
 
+### Re-runs (the same day can run more than once)
+
+- A meeting already has a note when a child of the daily note titled `Meeting YYYY-MM-DD HH:MM - ...` starts within ~10 minutes of the Meet start time. Match on time, not on the topic text.
+- A note with a full summary is done. Do not rewrite it, rename it, or create a second note for it.
+- A **stub** (no Gemini notes, transcript, or recording at the time) gets a full summary when a source appears later. Keep its title time and its note ID.
+- Skip a call that is still running, or that ended less than 30 minutes ago with no Gemini notes yet. The next run picks it up.
+- Still set the icon label on every meeting note. Setting it again does nothing.
+
 ## 5. Write each summary
 
 Title: `Meeting YYYY-MM-DD HH:MM - <Topic>`, using the local start time. For a recorder note, keep its time and add ` - <Topic>`.

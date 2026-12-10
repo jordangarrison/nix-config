@@ -309,8 +309,10 @@
           discovery = "discovery";
           # Laptop: manual deploys only (`nix run .#deploy-opportunity`), not deploy-always-on.
           opportunity = "opportunity.owl-yo.ts.net";
-          # Raspberry Pi 4 (aarch64-linux): deploy via `nix run .#deploy-rs -- .#curiosity`.
+          # Raspberry Pi nodes (aarch64-linux): deploy via `nix run .#deploy-rs -- --skip-checks .#<name>`.
           curiosity = "curiosity.owl-yo.ts.net";
+          perseverance = "perseverance.owl-yo.ts.net";
+          spirit = "spirit.owl-yo.ts.net";
         };
       };
 
@@ -868,6 +870,18 @@
             ./hosts/curiosity/configuration.nix
           ];
         };
+        "perseverance" = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/perseverance/configuration.nix
+          ];
+        };
+        "spirit" = nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./hosts/spirit/configuration.nix
+          ];
+        };
       };
 
       darwinConfigurations = {
@@ -984,6 +998,8 @@
         in {
           rpi-base-sd-image = mkRpiSdImage self.nixosConfigurations.rpi-base;
           curiosity-sd-image = mkRpiSdImage self.nixosConfigurations.curiosity;
+          perseverance-sd-image = mkRpiSdImage self.nixosConfigurations.perseverance;
+          spirit-sd-image = mkRpiSdImage self.nixosConfigurations.spirit;
         };
     };
 }

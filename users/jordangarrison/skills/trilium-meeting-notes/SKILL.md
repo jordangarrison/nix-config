@@ -30,7 +30,7 @@ Run these in one `execute` program:
 
 1. `meet.conferenceRecords.list` with `filter: 'start_time>="<start>Z" AND start_time<"<end>Z"'`.
 2. For each record: `participants.list` (names), `transcripts.list` (Docs ID), `recordings.list` (Drive file).
-3. `calendar.calendars.calendarEventsList` on `primary` for the day, `singleEvents: true`. Match events to records by start time and Meet link. Event attachments carry the "Notes by Gemini" doc IDs and titles.
+3. `calendar.calendars.calendarEventsList` on `primary` for the day, `singleEvents: true`. Match events to records by start time and Meet link. Event attachments carry the "Notes by Gemini" doc IDs and titles. Keep events Jordan **declined** (`responseStatus: "declined"`): they have no conference record, because Jordan did not join, but they can still have Gemini notes.
 4. `drive.files.driveFilesList` with `q: "name contains 'Notes by Gemini' and modifiedTime > '<start>'"`, all drives. This catches notes missing from the calendar.
 5. Read each Gemini doc with `drive.files.driveFilesExport` (`mimeType: text/plain`). The doc holds the Summary, Decisions, Next steps, Details, and the full transcript.
 
@@ -40,7 +40,8 @@ A transcript doc owned by someone else can return 404. Then use `transcripts.ent
 
 - A local recording and a Meet call that overlap in time are **one meeting**. Update the recorder note. Do not create a second note.
 - A Meet call with no Gemini notes, transcript, or recording still gets a short **stub** note: times, people, and an empty Notes section. Calls in the same Meet room close together can share one stub.
-- Done when every conference record and every recorder note on that day maps to exactly one note.
+- A **declined** meeting gets a note when it has Gemini notes. Take the start time from the Gemini doc name (`<Title> - YYYY/MM/DD HH:MM CST - Notes by Gemini`) and the people from the doc or the event attendees who accepted. The header says Jordan declined and did not attend. Leave out "What I said"; list items that name Jordan first. A declined meeting with no Gemini notes gets no note and no stub; a later run picks it up if notes appear.
+- Done when every conference record, every recorder note, and every declined meeting with Gemini notes on that day maps to exactly one note.
 
 ### Re-runs (the same day can run more than once)
 
@@ -81,4 +82,4 @@ Body (Markdown), in ASD-STE100 style: short sentences, one fact per bullet, easy
 
 ## 7. Report
 
-List each note, whether it was updated or new, and its source: Gemini notes, local recording, or stub. Then list everything you marked as uncertain and every source you could not read.
+List each note, whether it was updated or new, and its source: Gemini notes, local recording, or stub. Mark notes for declined meetings, and list declined meetings that had no Gemini notes. Then list everything you marked as uncertain and every source you could not read.

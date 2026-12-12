@@ -205,11 +205,6 @@ in
           "wait-what"
           "writing-for-agents"
         ])
-        (fromDir "${inputs.obsidian-skills}/skills" [
-          "obsidian-bases"
-          "obsidian-cli"
-          "obsidian-markdown"
-        ])
         (fromDir "${inputs.readwise-skills}/skills" [
           "book-review"
           "build-persona"
@@ -443,11 +438,7 @@ in
       # with `pi update --extensions`. Never patch their source: code we own
       # lives in modules/home/pi/extensions/.
       packages = [
-        # Pinned to an upstream main commit that includes claude-opus-5-5 at
-        # 1M (elidickinson/pi-claude-bridge#116, fixed after 0.8.0). When
-        # `npm view pi-claude-bridge version` is newer than 0.8.0, replace
-        # this with "npm:pi-claude-bridge" and run `pi update --extensions`.
-        "git:github.com/elidickinson/pi-claude-bridge@07507489c0c54f7f978ab752eb9beb5cc0960f24"
+        "npm:pi-claude-bridge"
         "npm:@estebanforge/pi-antigravity-bridge"
         "npm:pi-subagents"
         "npm:pi-web-access"

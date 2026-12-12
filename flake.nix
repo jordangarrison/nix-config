@@ -37,7 +37,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Linux dictation: keep the release tag explicit; update it and the lock together.
     hex = {
-      url = "github:anomalyco/hex/v3.7.0";
+      url = "github:anomalyco/hex/v3.8.1";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
@@ -77,7 +77,7 @@
     # release tag because it runs in every shell start and agent session:
     # read the release notes, then change the tag to update.
     herdr-revive = {
-      url = "github:dmazlum/herdr-revive/v0.5.1";
+      url = "github:dmazlum/herdr-revive/v0.15.0";
       flake = false;
     };
     niri.url = "github:sodiboo/niri-flake";
@@ -223,10 +223,6 @@
     };
     mattpocock-skills = {
       url = "github:mattpocock/skills";
-      flake = false;
-    };
-    obsidian-skills = {
-      url = "github:kepano/obsidian-skills";
       flake = false;
     };
     readwise-skills = {

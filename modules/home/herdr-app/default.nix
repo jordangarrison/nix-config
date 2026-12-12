@@ -228,6 +228,7 @@ in
       lib.hm.dag.entryAfter [ "herdrMods" "claudeCodeSettingsMerge" ] ''
         run ${lib.getExe pkgs.nodejs} ${lib.escapeShellArg "${reviveDir}/revive.mjs"} install \
           --no-shell --no-pi --no-omp --no-codex --no-droid --no-cursor \
+          --no-copilot --no-agy --no-muse \
           || warnEcho "herdr-revive: could not add its Claude Code hooks; run the install above by hand"
       ''
     );

@@ -527,6 +527,7 @@
                   hex.enable = true;
                   herdr.enable = true;
                   herdr-app.enable = true;
+                  linear-coding-worker.enable = true;
                   work.enable = true;
                   aikido.enable = true;
                   floai.enable = true;

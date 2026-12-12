@@ -63,6 +63,7 @@ in {
       handy.enable = lib.mkEnableOption "Handy push-to-talk speech-to-text";
       hex.enable = lib.mkEnableOption "Hex local voice dictation";
       herdr.enable = lib.mkEnableOption "Herdr terminal workspace manager for AI coding agents";
+      linear-coding-worker.enable = lib.mkEnableOption "Linear local coding worker (systemd user service)";
 
       # Access
       work.enable = lib.mkEnableOption "FloSports work integrations (the executor-flo MCP gateway)";

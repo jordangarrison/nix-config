@@ -1,15 +1,9 @@
 ---
 name: ship
 description: >-
-  Use to carry one change from start to done: ticket, worktree, PR,
-  self-review, team review, merge, staging check, ticket kept in step, cleanup.
-  By default it stops once merged and verified on staging; production only on
-  Jordan's go. Starts from a ticket, an open PR, or a plain request, in any
-  repo. Conducts [[self-review]], [[pr-watch]], [[gh-stack]] and the
-  workspace's review-channel skill, and asks Jordan only at real decision
-  points.
-  Triggered by `/ship`, "ship it", "take this to done", "PR this", "manage
-  this from created to done".
+  Use /ship, "ship it", or "take this to done" for explicit end-to-end
+  delivery through merge and staging verification. A separate production
+  release requires approval. Opening a PR alone is not a ship request.
 ---
 
 # Ship

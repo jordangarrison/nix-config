@@ -1,15 +1,8 @@
 ---
 name: infra-reviews
 description: >-
-  Use for the Flocasts #infra-reviews Slack channel, where each PR is its own
-  top-level message. Modes: `post` (post my PR in the format the channel canvas
-  defines, then [[pr-watch]] it), `bump` (gated `:travolta:`-style nudge on my PRs nobody has
-  reviewed), `merged` (mark my merged PRs), and `review` (review other people's
-  PRs via [[slack-pr-review]] + [[multi-agent-pr-review]]; `--watch` to keep
-  watching). Every rule — post format, reaction meanings — is read from the
-  channel canvas, not hard-coded here. Triggered by `/infra-reviews`, "post this
-  for review", "post to infra-reviews", "bump my PR", "review the infra-reviews
-  PRs", or the old `/sre-review` phrasing.
+  Post, bump, mark merged, or review PRs in the Flocasts #infra-reviews
+  Slack channel using its canvas. Includes /sre-review and --watch.
 ---
 
 # #infra-reviews

@@ -11,6 +11,12 @@ Every skill that has interactive gates (previews-for-approval, y/n confirmations
 - **Orchestration boundary:** `--yolo` does not authorize a cross-runtime handoff. Follow [[work-dispatch]]: ask unless the user explicitly preauthorized that fallback for the run.
 - **What `--yolo` does NOT waive:** still show/report what was done so the user can audit it (autonomy is not silence); still stop on genuine blockers (missing inputs, ambiguous state), destructive actions outside the skill's documented scope, and never-rules like force-push.
 
+## What belongs in a skill
+
+Keep the description to the triggers and the distinctions needed to choose
+the skill. Use the body for local rules, approval boundaries, and gotchas
+the model cannot infer. Point to the runbook or CLI for changing details.
+
 ## Other conventions
 
 - Skills here are fanned out to claude/codex/pi/opencode via `programs.agent-skills` (out-of-store symlinks — edits are live without a rebuild, but new skill directories need `git add` + rebuild).

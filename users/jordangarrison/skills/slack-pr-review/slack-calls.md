@@ -1,6 +1,6 @@
 # Slack calls (Flo executor)
 
-Shared by [[slack-pr-review]], [[infra-reviews]], and [[sre-review-thread]].
+Shared by [[slack-pr-review]] and [[infra-reviews]].
 
 Slack goes through the `executor-flo` MCP server, not a direct Slack server. Pi's built-in MCP exposes that server as `mcp__executor_flo__execute`. Call it from `codemode`. The JavaScript argument runs inside Executor, not in Pi.
 

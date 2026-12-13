@@ -1,17 +1,8 @@
 ---
 name: multi-agent-pr-review
 description: >-
-  Use when the user asks for a thorough multi-agent review of one or more PRs.
-  Takes PR URLs, checks each out in a review worktree, fans out domain
-  specialists + a Rich Hickey "Simple Made Easy" lens reviewer + a George
-  Fairbanks "architecturally-evident coding style" lens reviewer in parallel,
-  then a consolidator that drops nits and dedupes, then posts one GitHub review
-  per PR with inline comments. Attended by default (preview + 1x1 sign-off per
-  PR). `--yolo` means: don't ask me, just post the review. This skill is only
-  the review mechanism — it knows nothing about Slack; [[slack-pr-review]] and
-  [[infra-reviews]] decide which PRs to review and signal status. Triggered by
-  `/multi-agent-pr-review`, `/review-prs`, "do a multi-agent review", or
-  "thorough review of <PR>".
+  Thorough or multi-agent review of GitHub PRs (/review-prs). Preview and
+  get approval per PR before posting unless --yolo. Not for local diffs.
 ---
 
 # Multi-Agent PR Review
@@ -23,7 +14,7 @@ This skill is the **review mechanism** only. It does not read Slack, add reactio
 | Concern | Owner |
 |---|---|
 | How a PR is reviewed (team, prompts, gates, verdict, posting) | this skill |
-| Which PRs to review, and how to tell the poster | [[slack-pr-review]] (generic), via [[infra-reviews]] or [[sre-review-thread]] |
+| Which PRs to review, and how to tell the poster | [[slack-pr-review]] (generic), via [[infra-reviews]] for the team channel |
 | Repeating on a cadence | the harness scheduler, as described in [[slack-pr-review]] |
 | Re-reviewing a PR I didn't approve after each new push | [[review-watch]] |
 

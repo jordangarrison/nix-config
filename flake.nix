@@ -217,10 +217,6 @@
       url = "github:cursor/plugins";
       flake = false;
     };
-    lavish-axi = {
-      url = "github:kunchenguid/lavish-axi";
-      flake = false;
-    };
     mattpocock-skills = {
       url = "github:mattpocock/skills";
       flake = false;

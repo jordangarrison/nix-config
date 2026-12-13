@@ -1,13 +1,8 @@
 ---
 name: pr-watch
 description: >-
-  Use to watch my own open PR while other people review it, and address their
-  feedback as it arrives. Wakes on each new review or comment, verifies every
-  finding, fixes or declines it, runs the repo's checks, pushes, replies on the
-  comment, and re-requests review. Runs until the PR merges, closes, or is
-  approved. Started by [[infra-reviews]] `post`; also directly. Its fix-and-reply
-  procedure (`address.md`) is shared with [[self-review]]. Triggered by
-  `/pr-watch`, "watch my PR", "address the review comments as they come in".
+  Watch my PR for other reviewers' feedback and address it as it arrives.
+  I am the author.
 ---
 
 # PR Watch

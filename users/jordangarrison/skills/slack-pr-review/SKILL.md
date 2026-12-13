@@ -1,17 +1,8 @@
 ---
 name: slack-pr-review
 description: >-
-  Use to review the PRs people post in a Slack review channel or review thread,
-  following that location's own instructions (a channel canvas or the thread's
-  parent message) for which reactions and replies mean what. One invocation runs
-  one pass: read the instructions, find PR messages that still need my review,
-  react "reviewing", hand the PRs to [[multi-agent-pr-review]], react with the
-  verdict, and hand non-approving reviews to [[review-watch]] for follow-ups. `--watch` repeats the pass on a harness schedule (default every
-  5 minutes). Not tied to one team: [[infra-reviews]] and [[sre-review-thread]]
-  call it with their locations, and any team's review channel or thread works the
-  same way. Pass `--yolo` to post reviews without asking. Triggered by
-  `/slack-pr-review`, "review the PRs in <channel/thread>", "watch <channel> for
-  PRs".
+  Review PRs posted in a Slack channel or thread using that location's
+  selection and reaction rules. Use --watch for repeated passes.
 ---
 
 # Slack PR Review
@@ -38,7 +29,7 @@ Callers like [[infra-reviews]] fill these in, so the user rarely types them.
 
 ## The location's instructions
 
-Every location has its own rules: a canvas in #infra-reviews, the bot's parent message in the old daily thread, and whatever another team writes. **Read them fresh at the start of every pass** — they change, and the point is that the team can change review behavior by editing them, not this skill.
+Every location has its own rules: a channel canvas or the thread's parent message. **Read them fresh at the start of every pass** — they change, and the point is that the team can change review behavior by editing them, not this skill.
 
 From the instructions, build a **signal map** and show it in the pass report:
 
@@ -87,7 +78,7 @@ For each PR: `gh pr view <url> --json state,isDraft,mergedAt,author,headRefOid,r
 | PR author is me | skip — note it in the report |
 | [[review-watch]] owns the PR (`~/.cache/review-watch/<owner>-<repo>-<num>.json` exists) | skip — it runs the follow-ups |
 | I reacted `reviewing` but not a verdict, and `/tmp/pr-review-<date>/<pr-key>/` changed within 60 min with no `result.json` | in progress (another pass) — skip |
-| I added a verdict reaction | My last verdict is `APPROVE` → done, skip: the approval stands. Otherwise **hand off** (step 8), whether or not the head has moved. Scheduled tick instead: done, unless the author asked for re-review after my last review (thread reply or repost) and the head moved → **follow-up review**. A push alone does not start one (Jordan, Dec 2). |
+| I added a verdict reaction | My last verdict is `APPROVE` → done, skip: the approval stands. Otherwise **hand off** (step 8), whether or not the head has moved. |
 | No reaction from me, I already reviewed this PR | **follow-up review** — a repeat post is a re-review request |
 | No reaction from me, someone else added the `approved` reaction or `reviewDecision == APPROVED` | skip unless `--include-approved` |
 | No reaction from me | **review** |
@@ -116,8 +107,6 @@ For each message, read that PR's `result.json`:
 ```
 
 It arms in this session, re-reviews on each push, and adds each new verdict's reaction through that instruction, after this watch stops too. Reactions can't be removed (`slack-calls.md`), so a changed verdict sits beside the old one; the newest is current. From the next pass, step 4 skips the PR as owned.
-
-**Scheduled tick:** skip this step. The tick's agent exits after the pass and cannot own a watch; step 4's re-review-request branch covers follow-ups instead.
 
 ### 9. Thread replies
 
@@ -150,15 +139,14 @@ A quiet pass reports one line: "nothing new".
 | Harness | How |
 |---|---|
 | pi | `until` with `action: "repeat"`, `intervalSeconds: 300`, `immediate: true`, instruction = one pass with the same arguments. |
-| pi, scheduled ticks (legacy, [[sre-review-thread]] only) | The `pr-review.slack-watcher` pi agent on a pi-subagents schedule (`every: "5m"`), one fresh pass per tick. It can't own [[review-watch]] watches, so it keeps the drift branch in step 4 and skips step 8. Remove this row and those branches with [[sre-review-thread]]. |
 | Claude Code | `/loop 5m /slack-pr-review <args>` |
 
 Rules:
 - Every pass starts from Slack reactions and GitHub reviews, so nothing carries between passes and a restart loses nothing.
 - Follow-ups outlive the watch: each handed-off PR stays with [[review-watch]] until I approve, it merges or closes, or it goes quiet.
 - **Keep the cadence.** A quiet location is the normal case; don't stretch the interval or stop because a pass found nothing.
-- Never start a pass while the previous one is still running (pi-subagents schedules skip overlap; with `until`, the next wake comes after the turn ends).
-- **Stop** when the user says stop, at `--until`, or when the caller's end condition fires (e.g. [[sre-review-thread]] stops when tomorrow's thread appears). Report a tally of the session on stop.
+- Never start a pass while the previous one is still running (with `until`, the next wake comes after the turn ends).
+- **Stop** when the user says stop, at `--until`, or when the caller's end condition fires. Report a tally of the session on stop.
 
 ## Common Mistakes
 

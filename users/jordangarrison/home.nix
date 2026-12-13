@@ -63,6 +63,22 @@ in
     external =
       let
         fromDir = dir: names: lib.genAttrs names (name: "${dir}/${name}");
+        # Keep explicit skill commands, but omit these descriptions from
+        # automatic discovery in agents that honor disable-model-invocation.
+        manualFromDir =
+          dir: names:
+          lib.genAttrs names (
+            name:
+            pkgs.runCommand "manual-skill-${name}" { } ''
+              cp -rL --no-preserve=mode ${dir}/${name} "$out"
+              cd "$out"
+              test "$(head -n1 SKILL.md)" = '---'
+              sed -i '1,/^---$/ {
+                /^disable-model-invocation:/d
+                1a disable-model-invocation: true
+              }' SKILL.md
+            ''
+          );
         # pup embeds its skills in the binary. The platform argument is
         # required but only picks a target directory, which --dir overrides;
         # the SKILL.md files are identical for every platform.
@@ -109,7 +125,7 @@ in
         (fromDir "${pkgs.master.gh-stack.src}/skills" [ "gh-stack" ])
         (fromDir "${inputs.aws-use-sso}/skills" [ "aws-use-sso" ])
         (fromDir "${inputs.anthropic-skills}/skills" [ "frontend-design" ])
-        (fromDir "${inputs.archify}" [ "archify" ])
+        (manualFromDir "${inputs.archify}" [ "archify" ])
         (fromDir "${inputs.ash-kindle}/skills" [ "ash-kindle" ])
         (fromDir "${inputs.boristane-agent-skills}/skills" [ "logging-best-practices" ])
         (fromDir "${inputs.caveman}/skills" [ "caveman" ])
@@ -168,7 +184,7 @@ in
           "principle-type-system-discipline"
           "recall"
           "reflect"
-          "setup-pstack"
+          # setup-pstack is local: Home Manager owns the model sheet.
           "sharpen"
           "show-me-your-work"
           "statechart"
@@ -179,7 +195,6 @@ in
           "unslop"
           "why"
         ])
-        (fromDir "${inputs.lavish-axi}/skills" [ "lavish" ])
         (fromDir "${inputs.mattpocock-skills}/skills/engineering" [
           "code-review"
           "codebase-design"
@@ -205,7 +220,7 @@ in
           "wait-what"
           "writing-for-agents"
         ])
-        (fromDir "${inputs.readwise-skills}/skills" [
+        (manualFromDir "${inputs.readwise-skills}/skills" [
           "book-review"
           "build-persona"
           "feed-catchup"
@@ -521,7 +536,6 @@ in
       {
         "pr-review-specialist.md".text = withHome ./skills/multi-agent-pr-review/pi-agents/specialist.md;
         "pr-review-consolidator.md".text = withHome ./skills/multi-agent-pr-review/pi-agents/consolidator.md;
-        "pr-review-slack-watcher.md".text = withHome ./skills/slack-pr-review/pi-agents/slack-watcher.md;
         # Not `researcher`: that name is a pi-subagents builtin (web research).
         "mcp-researcher.md".source = ./agents/pi/mcp-researcher.md;
       };

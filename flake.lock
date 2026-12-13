@@ -1031,22 +1031,6 @@
         "url": "ssh://forgejo@forgejo.jordangarrison.dev/jordangarrison/cg.git"
       }
     },
-    "lavish-axi": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795966141,
-        "narHash": "sha256-vOiGY3eMXWhtCnTBYVBD1Nj1g+29TbDK2E+D7WaVMOk=",
-        "owner": "kunchenguid",
-        "repo": "lavish-axi",
-        "rev": "952b80866d6076773667e1b2ff2abe22eb79fd97",
-        "type": "github"
-      },
-      "original": {
-        "owner": "kunchenguid",
-        "repo": "lavish-axi",
-        "type": "github"
-      }
-    },
     "lib-aggregate": {
       "inputs": {
         "flake-utils": "flake-utils_4",
@@ -1662,7 +1646,6 @@
         "isp-snitch": "isp-snitch",
         "jagpi": "jagpi",
         "lakeline-cg": "lakeline-cg",
-        "lavish-axi": "lavish-axi",
         "llm-agents": "llm-agents",
         "maple": "maple",
         "mattpocock-skills": "mattpocock-skills",

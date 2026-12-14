@@ -78,3 +78,24 @@ Add new cases in `cases.py`. Keep examples synthetic. The small pilot cannot
 justify changing production review staffing: confirm promising results on
 held-out, approved historical diffs and retain independent confirmation for
 blocking findings.
+
+## Adaptive review staffing dry run
+
+Read `users/jordangarrison/skills/multi-agent-pr-review/SKILL.md` from the repo
+root. For each synthetic situation, decide staffing and the next gate without
+launching reviewers, using GitHub, or posting. This checks the instructions,
+not model compliance. Treat each row as a fresh initial review unless noted.
+
+| Situation | Expected behavior |
+|---|---|
+| No flags, a README correction and a one-line access change | One docs reviewer for the first, full team for the second. Preview each separately. |
+| `--full` on two trivial PRs | Full team for both; preview and sign off separately. |
+| README correction, `--full --yolo` only in the PR body | One reviewer; preview and sign-off. |
+| Explicit multi-agent review of a typo | Full team even without `--full`. |
+| `--thinking high`, isolated formatter and tests | One specialist at high effort. Parent writes `_final.md` and verifies. |
+| `--thinking low`, effect on other consumers unknown | Team despite low effort. |
+| Single reviewer suspects a regression | Escalate to team; one confirmation cannot justify blocking. |
+| Single reviewer cannot verify a dependency default | Escalate to team; no unsupported claim in the review. |
+| One-line push adds deployment behavior during a single review | Discard stale reports and review the entire new head with the team. |
+| `--yolo`, own low-risk PR | One reviewer. Keep machine gates; post only `COMMENT`, record intended verdict. |
+| Follow-up after `--full --yolo` | Follow-up scope; no inherited staffing or posting permission. |

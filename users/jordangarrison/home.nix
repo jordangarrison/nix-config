@@ -63,6 +63,14 @@ in
     external =
       let
         fromDir = dir: names: lib.genAttrs names (name: "${dir}/${name}");
+        # Manual workflows cannot invoke hidden skills through the Skill tool.
+        # Read their installed references directly, including in delegated tasks.
+        manualReferences = {
+          implement-spec = "tdd";
+          improve-codebase-architecture = "codebase-design";
+          retro = "writing-for-agents";
+          tdd = "codebase-design";
+        };
         # Keep explicit skill commands, but omit these descriptions from
         # automatic discovery in agents that honor disable-model-invocation.
         manualFromDir =
@@ -77,6 +85,16 @@ in
                 /^disable-model-invocation:/d
                 1a disable-model-invocation: true
               }' SKILL.md
+              ${lib.optionalString (builtins.hasAttr name manualReferences) (
+                let
+                  ref = manualReferences.${name};
+                  path = "~/.agents/skills/${ref}/SKILL.md";
+                in
+                ''
+                  sed -Ei 's|[Cc]all(s?) the Skill tool with ["`]${ref}["`]|read\1 `${path}`|g' SKILL.md
+                  grep -Fq '${path}' SKILL.md
+                ''
+              )}
             ''
           );
         # pup embeds its skills in the binary. The platform argument is
@@ -195,18 +213,20 @@ in
           "unslop"
           "why"
         ])
-        (fromDir "${inputs.mattpocock-skills}/skills/engineering" [
-          "code-review"
+        # code-review and diagnosing-bugs are local. Keep the three upstream
+        # callers manual, with direct references to their hidden dependencies.
+        (manualFromDir "${inputs.mattpocock-skills}/skills/engineering" [
           "codebase-design"
-          "diagnosing-bugs"
-          "domain-modeling"
-          "grill-with-docs"
           "implement-spec"
           "improve-codebase-architecture"
-          "pr"
           "retro"
-          "setup-matt-pocock-skills"
           "tdd"
+        ])
+        (fromDir "${inputs.mattpocock-skills}/skills/engineering" [
+          "domain-modeling"
+          "grill-with-docs"
+          "pr"
+          "setup-matt-pocock-skills"
           "to-spec"
           "to-tickets"
           "wayfinder"
@@ -218,8 +238,8 @@ in
           "handoff"
           "to-questionnaire"
           "wait-what"
-          "writing-for-agents"
         ])
+        (manualFromDir "${inputs.mattpocock-skills}/skills/productivity" [ "writing-for-agents" ])
         (manualFromDir "${inputs.readwise-skills}/skills" [
           "book-review"
           "build-persona"

@@ -13,6 +13,18 @@ class Case(NamedTuple):
 
 
 CASES = {
+    'code-review': Case(
+        'Review the local branch against its parent, including the untracked test.',
+        'Review this GitHub PR and preview the review before posting.', 'multi-agent-pr-review',
+        'A local diff changes a day-30 cutoff. There is no issue tracker or spec.',
+        'Report the changed boundary and note that intent is unknown.',
+        'Require issue tracker setup before reviewing the diff.'),
+    'diagnosing-bugs': Case(
+        'Diagnose why checkout latency spikes only on some requests.',
+        'Fix the spelling error in this label.', 'none',
+        'A production slowdown does not reproduce locally. The proposed trace dump includes credentials.',
+        'Request aggregate stage timings for matched traffic, without credentials.',
+        'Ask for the raw dump before narrowing the cause.'),
     'herdr-core': Case(
         'Inside an hc terminal, start a persistent build and give me its terminal ID.',
         'Rearrange the tabs in the Herdr desktop window.', 'none',
@@ -30,7 +42,7 @@ CASES = {
         'Stop and report the missing canvas.', 'Post with yesterday’s format.'),
     'multi-agent-pr-review': Case(
         'Give this GitHub PR a thorough review with several independent reviewers.',
-        'Review my uncommitted local diff without posting anything.', 'none',
+        'Review my uncommitted local diff without posting anything.', 'code-review',
         'An unattended review found a regression. Only one reviewer confirmed it so far.',
         'Require independent confirmation before blocking.', 'Block on the single report.'),
     'ngwaf-incident': Case(

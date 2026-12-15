@@ -124,6 +124,9 @@ published. Do not add inputs or overlay overrides to get ahead of it; wait for
 the next `llm-agents` update. Do not patch third-party agent code (`patches`,
 `substituteInPlace`, source swaps).
 
+Exception: `packages/freehand` supplies FreeHand until `llm-agents` ships
+`freehand` with ACP. Then use that package and remove the local derivation.
+
 Exception: `herdr-core` (`hc`) stays self-managed in `~/.local/bin`. Do not
 put it on PATH through Nix; see `docs/adr/007-herdr-core-outside-nix.md`.
 

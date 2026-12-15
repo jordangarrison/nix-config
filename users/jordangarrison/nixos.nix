@@ -52,6 +52,7 @@ in {
       codiff.enable = lib.mkEnableOption "Codiff local Git diff viewer";
       freelens.enable = lib.mkEnableOption "Freelens Kubernetes IDE";
       codex.enable = lib.mkEnableOption "Codex and OpenCode LLM agents";
+      freehand.enable = lib.mkEnableOption "FreeHand coding agent and ACP server";
       t3code.enable = lib.mkEnableOption "T3 Code desktop and CLI";
       google-cloud-sdk.enable = lib.mkEnableOption "Google Cloud SDK";
       azure-cli.enable = lib.mkEnableOption "Azure CLI";

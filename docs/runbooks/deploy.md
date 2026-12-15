@@ -1,30 +1,33 @@
 # Deploy the fleet from endeavour
 
-Run from the repository root **on endeavour**, in an interactive terminal:
+From the repository root **on endeavour**, deploy committed `HEAD`:
 
 ```bash
-nix run .#deploy-always-on
+nix run .#deploy-always-on-hc
 ```
+
+The launcher prints the commit, starts a persistent `nix-deploy` terminal, and
+attaches in an interactive shell. Detach with **Ctrl+\\**. It pins both the
+fleet script and configuration to that commit, **excluding local edits**.
+Push first when including the Mac. The launcher requires `~/.local/bin/hc`;
+it never falls back to running in the calling shell.
 
 This is an operator command, not an unattended agent or CI deploy. Starting it
 consents to **Linux live testing** (including service restarts) and a remote Mac
 build. It asks once before switching Linux and then the Mac. Agents must still
 obtain Jordan's permission before entering any activation phase.
 
-For validation without contacting any target:
+Other modes:
 
 ```bash
-nix run .#deploy-always-on -- --build-only
+nix run .#deploy-always-on-hc -- --build-only  # Local checks; no target contact
+nix run .#deploy-always-on-hc -- --no-mac      # Linux only
 ```
 
-For Linux only (for example, while the Mac is offline):
-
-```bash
-nix run .#deploy-always-on -- --no-mac
-```
-
-Options precede the optional flake argument. `--build-only` always stays local,
-regardless of whether `--no-mac` is supplied.
+For an explicit flake or to include local edits in Linux development, the
+original foreground command is still available:
+`nix run .#deploy-always-on -- [--build-only] [--no-mac] [flake]`. Use it only
+in a terminal that will survive activation. The hc launcher accepts flags only.
 
 ## Deploy from T3 Code or jagpi
 
@@ -50,24 +53,17 @@ check the tool's cgroup or its ancestors' `/proc/<pid>/cgroup` if needed. These
 are observed service boundaries, not a guessed ACP environment flag. If the
 session's lifetime is unclear, use the detached path.
 
-After obtaining permission for live tests, launch from the repository root
-on endeavour (choose a fresh terminal name for each attempt):
+After obtaining permission for live tests, verify `HEAD` and run
+`nix run .#deploy-always-on-hc` on endeavour. T3 Code, jagpi and noninteractive
+callers get the attach command instead of attaching. Give Jordan that command.
+Jordan attaches to the printed terminal ID, inspects services after testing,
+and answers the switch gate only after explicit approval. A successful launch
+or detach is **not** a deployment result. If `nix-deploy` is already live,
+inspect `~/.local/bin/hc get nix-deploy` instead of starting a second run.
 
-```bash
-checkout=$(pwd -P)
-~/.local/bin/hc run --bg --keep --no-parent --outlive-parent \
-  --name nix-deploy --cwd "$checkout" -- bash -lc '
-    nix run .#deploy-always-on
-    rc=$?
-    printf "\nDEPLOY_EXIT=%s\n" "$rc"
-    exit "$rc"
-  '
-```
-
-The terminal owns a PTY, so the wrapper remains attended: Jordan attaches with
-`~/.local/bin/hc attach nix-deploy`, inspects services after testing, and answers
-the switch gate only after explicit approval. Detach with **Ctrl+\\**. For manual
-deploy-rs or `nh`, run the corresponding commands from this runbook in such a
+For manual deploy-rs or `nh`, start a separate persistent terminal with
+`~/.local/bin/hc run --bg --keep --no-parent --outlive-parent --cwd "$(pwd -P)"`
+and attach to its ID. Run the corresponding commands from this runbook in that
 terminal, preserving **build → test → approval → switch**, the immutable
 snapshot, and `--no-nom` on every `nh` build/test/switch. `--yolo` does not waive
 activation approval or the wrapper's gate.
@@ -80,7 +76,7 @@ report the blocker rather than deploying in the agent's shell.
 
 Record the terminal ID/name and checkout before disconnecting; retain the
 checkout until the command finishes. After T3/jagpi reconnects, inspect
-`~/.local/bin/hc read --lines 100 nix-deploy` for the exit marker and result;
+`~/.local/bin/hc read --lines 100 <id>` for the `DEPLOY_EXIT` marker and result;
 check target services before calling it successful. Save that output to a
 private log outside the repo, or have the terminal report with `jagpi notify`
 using the requesting worker's instance and ID. A lost connection or recovery
@@ -195,8 +191,9 @@ and refuse lock updates. The controller verifies the revision is fetchable from
 the canonical remote and matches its clean snapshot before any target preflight.
 The Mac has its own GitHub SSH access to the private inputs. Neither its checkout
 (`~/dev/jordangarrison/nix-config`) nor its branch is changed, pulled, or reset.
-Commit and **push** before a full fleet deployment; use `--no-mac` for dirty or
-local-only Linux work. Cached copies of a previously published immutable ref are
+Commit and **push** before a full fleet deployment. The hc launcher with
+`--no-mac` accepts local commits; use the foreground wrapper with `--no-mac`
+for uncommitted Linux work. Cached copies of a previously published immutable ref are
 valid; the controller requests refreshed metadata rather than trusting a local
 branch/upstream label alone.
 

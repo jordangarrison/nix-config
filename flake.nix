@@ -320,6 +320,16 @@
             ++ (with pkgs; [ bash coreutils jq nix openssh util-linux ]);
           description = "Build, test, and confirm deployment of the always-on NixOS fleet";
         };
+      packages.x86_64-linux.deploy-always-on-hc =
+        let
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          mkScript = pkgs.callPackage ./lib/mkScript.nix { };
+        in mkScript {
+          name = "deploy-always-on-hc";
+          script = ./packages/deploy-always-on/deploy-always-on-hc.sh;
+          deps = with pkgs; [ bash coreutils git gnugrep jq nix ];
+          description = "Launch the committed fleet deployment in a persistent hc terminal";
+        };
       packages.x86_64-linux.deploy-opportunity =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
@@ -353,8 +363,10 @@
           nativeBuildInputs = [ pkgs.python3 pkgs.bash pkgs.shellcheck pkgs.jq pkgs.util-linux ];
         } ''
           shellcheck ${./packages/deploy-always-on/deploy-always-on.sh}
+          shellcheck ${./packages/deploy-always-on/deploy-always-on-hc.sh}
           shellcheck ${./packages/deploy-opportunity/deploy-opportunity.sh}
           python3 ${./tests/deploy-wrapper.py} ${./packages/deploy-always-on/deploy-always-on.sh}
+          python3 ${./tests/deploy-hc.py} ${./packages/deploy-always-on/deploy-always-on-hc.sh}
           python3 ${./tests/deploy-opportunity-wrapper.py} ${./packages/deploy-opportunity/deploy-opportunity.sh}
           touch "$out"
         '';
@@ -510,6 +522,7 @@
                   nextcloud.enable = true;
                   deskflow.enable = true;
                   codex.enable = true;
+                  freehand.enable = true;
                   t3code.enable = true;
                   codiff.enable = true;
                   plannotator.enable = true;

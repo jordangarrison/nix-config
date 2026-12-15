@@ -55,6 +55,7 @@ in
 
   programs.agent-skills = {
     enable = true;
+    freehand.enable = userApps.freehand.enable or false;
     skillsDir = ./skills;
     liveDir = "${config.home.homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/skills";
     # Upstream skills. Skills for a CLI come from that CLI's package, so
@@ -908,6 +909,9 @@ in
       llm-agents.codex
       llm-agents.opencode
     ]
+    ++ lib.optionals (userApps.freehand.enable or false) [
+      (pkgs.callPackage ../../packages/freehand { })
+    ]
     ++ lib.optionals (userApps.t3code.enable or false) [
       # Keep the CLI and desktop on the same release as the other hosts.
       # Update through Nix. Do not also install the Homebrew cask.
@@ -1493,6 +1497,11 @@ in
   home.file = {
     # Use pstack's own lookup path; keep the sheet out of global agent context.
     ".cursor/rules/pstack-models.mdc".source = ./agents/pstack-models.md;
+
+    # FreeHand writes trust decisions to config.json. Keep that file mutable.
+    ".freehand/AGENTS.md" = lib.mkIf (userApps.freehand.enable or false) {
+      source = config.lib.file.mkOutOfStoreSymlink "${agentsLive}/AGENTS.md";
+    };
 
     # Pin ~/.local/bin/claude to the Nix-managed version to prevent auto-updater overwrites
     ".local/bin/claude".source = "${pkgs.llm-agents.claude-code}/bin/claude";

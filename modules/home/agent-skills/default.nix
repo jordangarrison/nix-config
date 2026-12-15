@@ -4,6 +4,7 @@
 #   ~/.agents/skills/<name>        — read natively by codex, pi, and opencode
 #   ~/.claude/skills/<name>        — Claude Code only reads its own directory
 #   ~/.gemini/config/skills/<name> — Google Antigravity (agy, app, IDE)
+#   ~/.freehand/skills/<name>      — only when FreeHand is enabled
 #
 # Two kinds of skill, kept apart because they change differently:
 #
@@ -54,15 +55,21 @@ let
     )}
   '';
 
-  mkLinks = name: source: {
-    ".agents/skills/${name}".source = source;
-    ".claude/skills/${name}".source = source;
-    ".gemini/config/skills/${name}".source = source;
-  };
+  mkLinks =
+    name: source:
+    {
+      ".agents/skills/${name}".source = source;
+      ".claude/skills/${name}".source = source;
+      ".gemini/config/skills/${name}".source = source;
+    }
+    // lib.optionalAttrs cfg.freehand.enable {
+      ".freehand/skills/${name}".source = source;
+    };
 in
 {
   options.programs.agent-skills = {
     enable = lib.mkEnableOption "cross-agent skills fan-out";
+    freehand.enable = lib.mkEnableOption "linking shared skills into ~/.freehand/skills";
 
     skillsDir = lib.mkOption {
       type = lib.types.path;

@@ -38,15 +38,13 @@ let
     allow fd7a:115c:a1e0::/48;
     deny all;
   '';
-  # Executor runs on Docker's default bridge and reaches this vhost through
-  # the host, so its requests arrive from that subnet. It may reach /api/v1/
+  # Only Executor's fixed bridge address may reach /api/v1/ via Docker
   # (the REST API, key-authenticated except /health) and the tRPC procedures
   # in bridgeProcedures. admin.updateRegistration needs a server admin's key,
   # so Executor holds one. The http-level map checks the raw URI against that
-  # list, which also rejects batch, %2F and backslash paths. Every other
-  # default-bridge container gets the same access. The other half is
+  # list, which also rejects batch, %2F and backslash paths. The other half is
   # EXECUTOR_APPS_ALLOW_PRIVATE_FETCH in executor.nix.
-  dockerBridge = "172.17.0.0/16";
+  dockerBridge = "10.255.73.2";
   bridgeProcedures = [
     "households.get"
     "households.regenerateCode"

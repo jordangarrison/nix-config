@@ -1,6 +1,7 @@
 { config, pkgs, ... }:
 
-# Executor is on Docker's default bridge. Maple stays on loopback and its ingest
+# Keep the existing collector address when Executor uses its own bridge.
+# Maple stays on loopback and its ingest
 # key stays in the host collector; this unauthenticated receiver is bridge-only.
 let
   bridgeAddress = "172.17.0.1";
@@ -12,9 +13,13 @@ let
     table inet executor_otlp {
       chain input {
         type filter hook input priority -10; policy accept;
+        # Docker proxies the published dashboard port from the gateway.
+        # Limit new outbound connections, not replies to that proxy.
+        iifname "br-executor" ip daddr 10.255.73.1 ct direction original tcp dport != 443 reject
         ip daddr ${bridgeAddress} tcp dport ${toString port} jump ingest
       }
       chain ingest {
+        iifname "br-executor" ip saddr 10.255.73.2 counter accept
         iifname "docker0" ip saddr ${bridgeSubnet} counter accept
         counter reject with tcp reset
       }

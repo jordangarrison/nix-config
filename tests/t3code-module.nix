@@ -59,6 +59,12 @@ let
     correctBackend = proxy.locations."/".proxyPass == "http://127.0.0.1:3773";
     tailnetOnly = lib.hasInfix "allow 100.64.0.0/10;" proxy.locations."/".extraConfig
       && lib.hasInfix "deny all;" proxy.locations."/".extraConfig;
+    executorMcpOnly = lib.all (path:
+      lib.hasInfix "allow 10.255.73.2;" proxy.locations."= ${path}".extraConfig
+      && lib.hasInfix "deny all;" proxy.locations."= ${path}".extraConfig
+    ) [ "/mcp" "/.well-known/oauth-protected-resource/mcp" "/.well-known/oauth-authorization-server" "/oauth/mcp/register" "/oauth/mcp/token" ]
+      && !(lib.hasInfix "allow 10.255.73.2;" proxy.locations."/".extraConfig)
+      && !(proxy.locations ? "= /oauth/mcp/authorize");
     otlpDisabledByDefault = !(service.environment ? T3CODE_OTLP_TRACES_URL)
       && !(service.environment ? T3CODE_OTLP_METRICS_URL)
       && !(service.environment ? T3CODE_OTLP_LOGS_URL);

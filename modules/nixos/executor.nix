@@ -15,6 +15,10 @@ let
   port = 4400;
   dataDir = "/var/lib/executor";
   version = "2.0.0-beta.86";
+  image = "ghcr.io/usefulsoftwareco/executor-selfhost:${version}";
+  template = "workerd-without-apps-platform.capnp";
+  gateway = "10.255.73.1";
+  executorIP = "10.255.73.2";
   # Restrict access to the tailnet. endeavour's host firewall
   # is off, so without this any LAN client sending this Host/SNI gets through.
   tailnetOnly = ''
@@ -31,9 +35,17 @@ in
   virtualisation.oci-containers.backend = "docker";
 
   virtualisation.oci-containers.containers.executor = {
-    image = "ghcr.io/usefulsoftwareco/executor-selfhost:${version}";
+    inherit image;
+    networks = [ "executor" ];
+    extraOptions = [
+      "--ip=${executorIP}"
+      "--add-host=t3code.jordangarrison.dev:${gateway}"
+    ];
     ports = [ "127.0.0.1:${toString port}:4400" ];
-    volumes = [ "${dataDir}:/app/data" ];
+    volumes = [
+      "${dataDir}:/app/data"
+      "/run/executor-network/workerd.capnp:/app/${template}:ro"
+    ];
     environment = {
       # Must match the origin the browser uses or sign-in is rejected.
       BETTER_AUTH_URL = "https://${host}";
@@ -51,6 +63,61 @@ in
       EXECUTOR_APPS_ALLOW_PRIVATE_FETCH = "true";
     };
   };
+
+  # The MCP importer uses the product's PUBLIC_FETCH, not app private fetch.
+  # Give only that binding the T3 gateway /32. Keep other workers unchanged.
+  # Extract the pinned image's template at startup; fail on format changes.
+  systemd.services.docker-executor = {
+    requires = [ "executor-otlp-ingress.service" ];
+    after = [ "executor-otlp-ingress.service" ];
+    serviceConfig.RuntimeDirectory = "executor-network";
+    path = [ pkgs.docker pkgs.gawk ];
+    preStart = lib.mkAfter ''
+      docker network inspect executor >/dev/null 2>&1 ||
+        docker network create --subnet 10.255.73.0/29 --gateway ${gateway} \
+          --opt com.docker.network.bridge.name=br-executor executor
+      test "$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' executor)" = "${gateway}"
+      docker image inspect ${image} >/dev/null 2>&1 || docker pull ${image}
+      cid=$(docker create ${image})
+      trap 'docker rm "$cid" >/dev/null' EXIT
+      cd /run/executor-network
+      docker cp "$cid:/app/${template}" original
+      awk '
+        /name="PRODUCT",durableObjectNamespace=/ {
+          bindings += sub(/name="PUBLIC_FETCH",service="public"/, "name=\"PUBLIC_FETCH\",service=\"product-network\"")
+        }
+        /name="public",network=/ {
+          print
+          networks += sub(/name="public",network=\(allow=\["public"\]/,
+            "name=\"product-network\",network=(allow=[\"public\",\"${gateway}/32\"]")
+        }
+        { print }
+        END { if (bindings != 1 || networks != 1) exit 1 }
+      ' original > workerd.capnp
+      chmod 0444 workerd.capnp
+    '';
+  };
+
+  # The browser authorizes on the tailnet. Executor only needs discovery,
+  # registration, token exchange/revocation and authenticated MCP requests.
+  services.nginx.virtualHosts."t3code.jordangarrison.dev".locations =
+    lib.genAttrs (map (path: "= " + path) [
+      "/mcp"
+      "/.well-known/oauth-protected-resource/mcp"
+      "/.well-known/oauth-protected-resource"
+      "/.well-known/oauth-authorization-server"
+      "/oauth/mcp/register"
+      "/oauth/mcp/token"
+      "/oauth/mcp/revoke"
+    ]) (_: {
+      proxyPass = "http://127.0.0.1:${toString config.services.t3code.port}";
+      extraConfig = ''
+        allow ${executorIP};
+        ${tailnetOnly}
+        proxy_read_timeout 3600s;
+        proxy_buffering off;
+      '';
+    });
 
   systemd.tmpfiles.rules = [ "d ${dataDir} 0755 root root -" ];
 

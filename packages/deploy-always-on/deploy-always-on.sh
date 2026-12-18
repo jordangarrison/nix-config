@@ -4,33 +4,40 @@ umask 077
 
 usage() {
   cat <<'EOF'
-Usage: deploy-always-on [--build-only] [--no-mac] [flake]
+Usage: deploy-always-on [--build-only] [--no-mac [--yes]] [flake]
 
 Run on endeavour. Build/check Linux locally and build the Mac over SSH, record
-current systems, then LIVE-TEST discovery and endeavour. Ask once before switching
-Linux and finally the Mac (interactive password/Homebrew prompts over ssh -t).
+current systems, then LIVE-TEST discovery, curiosity, perseverance and endeavour.
+Ask once before switching Linux and finally the Mac (interactive password/Homebrew prompts over ssh -t).
 
 --build-only builds/checks Linux locally without contacting any target.
 --no-mac skips all Mac checks/builds/switches and permits local-only snapshots.
 Otherwise the source must be a clean revision published to the canonical GitHub
 repository, so the Mac builds that exact revision without changing its checkout.
-The default flake is the current directory. No --yes or unattended mode exists.
+--no-mac --yes pre-approves the Linux switch after successful live tests.
+The default flake is the current directory.
 See docs/runbooks/deploy.md for bootstrap and upstream rollback limitations.
 EOF
 }
 
 build_only=false
 include_mac=true
+assume_yes=false
 while (( $# )); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --build-only) build_only=true; shift ;;
     --no-mac) include_mac=false; shift ;;
+    --yes) assume_yes=true; shift ;;
     *) break ;;
   esac
 done
 if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
   usage >&2
+  exit 2
+fi
+if $assume_yes && { $include_mac || $build_only; }; then
+  echo '--yes requires --no-mac and cannot be combined with --build-only.' >&2
   exit 2
 fi
 flake=${1:-.}
@@ -93,9 +100,8 @@ fi
 definition=$(nix eval --json "$snapshot#deploy" "${nix_args[@]}")
 mapfile -t ssh_opts < <(jq -r '.sshOpts[]' <<< "$definition")
 ssh_user=$(jq -er '.sshUser' <<< "$definition")
-# Keep the deploying workstation until last. This always-on subset excludes
-# opportunity: laptop deployments are manual (`deploy .#opportunity`).
-nodes=(discovery endeavour)
+# Keep the controller last. Opportunity and spirit remain manual targets.
+nodes=(discovery curiosity perseverance endeavour)
 targets=()
 record=$(mktemp "$state_dir/before-$(date +%Y%m%dT%H%M%S)-XXXXXX.txt")
 printf 'Snapshot: %s\n' "$snapshot" | tee "$record"
@@ -142,20 +148,25 @@ fi
 printf '\nRecovery paths saved to %s\n' "$record"
 cat <<'EOF'
 LIVE TEST: services can restart now. deploy --test changes the system profile
-but does not update the boot loader. Declining the later switch does NOT undo
+but does not update the boot loader. Skipping the switch does NOT undo
 these live changes. Upstream rollback is not a backup of service data, and a
 switch failure after the test may roll back only to the tested generation.
 EOF
 # Skip only the broad flake check: the four deploy-specific checks above passed.
 # Roll back successful earlier targets if a later target fails (upstream default).
 deploy --skip-checks --test --targets "${targets[@]}" -- "${nix_args[@]}"
-if $include_mac; then
-  printf '\nCheck Linux services. Switch Linux, then Mac (sudo/Homebrew prompts)? [y/N] '
+if $assume_yes; then
+  echo 'Linux live tests passed. Switching all Linux hosts (--yes).'
+  answer=yes
 else
-  printf '\nCheck services on both hosts. Switch both and update boot loaders? [y/N] '
+  if $include_mac; then
+    printf '\nCheck Linux services. Switch Linux, then Mac (sudo/Homebrew prompts)? [y/N] '
+  else
+    printf '\nCheck services on all Linux hosts. Switch all and update boot loaders? [y/N] '
+  fi
+  answer=''
+  read -r answer || true
 fi
-answer=''
-read -r answer || true
 case "$answer" in
   y|Y|yes|YES)
     deploy --skip-checks --targets "${targets[@]}" -- "${nix_args[@]}"

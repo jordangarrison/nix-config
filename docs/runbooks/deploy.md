@@ -14,7 +14,7 @@ it never falls back to running in the calling shell.
 
 This is an operator command, not an unattended agent or CI deploy. Starting it
 consents to **Linux live testing** (including service restarts) and a remote Mac
-build. It asks once before switching Linux and then the Mac. Agents must still
+build. By default it asks once before switching Linux and then the Mac. Agents must still
 obtain Jordan's permission before entering any activation phase.
 
 Other modes:
@@ -23,6 +23,12 @@ Other modes:
 nix run .#deploy-always-on-hc -- --build-only  # Local checks; no target contact
 nix run .#deploy-always-on-hc -- --no-mac      # Linux only
 ```
+
+**Operator only:** `nix run .#deploy-always-on-hc -- --no-mac --yes` (T3:
+**Deploy Linux fleet (HEAD, --yes)**) approves switching at launch. After all
+Linux live tests pass, it switches immediately without pausing for inspection.
+It cannot be combined with Mac deployment or `--build-only`. Agents must use
+the prompted path and wait for approval after live tests.
 
 For an explicit flake or to include local edits in Linux development, the
 original foreground command is still available:
@@ -89,10 +95,12 @@ because the first agent disappeared.
 | Node | SSH destination | Why included |
 | --- | --- | --- |
 | discovery | `jordangarrison@discovery` | Jordan confirmed this is an always-on machine. Tailscale MagicDNS name. |
+| curiosity | `jordangarrison@curiosity.owl-yo.ts.net` | Raspberry Pi 4 TV kiosk. |
+| perseverance | `jordangarrison@perseverance.owl-yo.ts.net` | Raspberry Pi 3B+ network monitor. |
 | endeavour | `jordangarrison@localhost` | Always-on workstation and home-services host; also the build/deploy machine. |
 | H952L3DPHH / flomac | `jordan.garrison@h952l3dphh` | Work Mac; attended `nh darwin` over TTY-backed SSH, **not deploy-rs**. Optional with `--no-mac`. |
 
-The wrapper switches discovery, endeavour, then the Mac. The Linux hosts use the
+The wrapper switches hosts in table order. The Linux hosts use the
 same SSH/sudo/rollback path; there is no hidden local `nh os switch`. Endeavour's
 existing SSH alias points to an old Tailscale address, so this draft avoids it
 without changing the user's SSH config. Do not run this wrapper from another
@@ -101,6 +109,7 @@ use a confirmed MagicDNS/FQDN for endeavour instead.
 
 Excluded deliberately:
 
+- **spirit** remains a manual deploy-rs target until it is online and verified.
 - **voyager** currently runs Omarchy, per Jordan. Its NixOS configuration,
   including its no-suspend and `machine.type = "desktop"` invariants, is untouched.
 - **opportunity** is a laptop, not part of this always-on fleet. It is a manual
@@ -124,9 +133,8 @@ Excluded deliberately:
    `--build-only` retain local-snapshot support for Linux development.
 2. **Build locally**: build `deploy-schema`, `deploy-activate`, `deploy-policy`,
    and `deploy-wrapper`. The activation check depends on **full Linux system
-   closures for all three deploy-rs targets**, not Darwin. A laptop-only build failure
-   can therefore block this preflight, even though the wrapper never contacts the
-   laptop. Nix distributed builders are disabled for this phase.
+   closures for all deploy-rs targets**, not Darwin. A build failure on
+   opportunity or spirit can block this preflight, but neither is contacted. Nix distributed builders are disabled for this phase.
    No fleet target is contacted during this local build.
 3. Read each enabled target's hostname and `/run/current-system` over SSH. A wrong
    hostname or failed connection stops the command before Linux live tests.
@@ -136,18 +144,18 @@ Excluded deliberately:
    that exact published revision and `-H H952L3DPHH`, refusing lock updates.
    This builds without activating; failure stops before Linux live tests. The
    Mac cannot be checked by building its aarch64-darwin closure on Linux.
-5. Run upstream `deploy --test` against discovery, then endeavour, using the
+5. Run upstream `deploy --test` on the Linux hosts in table order, using the
    built snapshot. Closures are copied over SSH and each Linux host runs
    `switch-to-configuration test`. **This changes running services now.**
    Darwin has no equivalent `--test` and is never in this loop.
-6. After the Linux tests succeed, stop at the single **`[y/N]`** gate. Inspect
+6. Unless pre-approved with `--no-mac --yes`, stop after successful tests at the **`[y/N]`** gate. Inspect
    services before answering. Only Yes runs the Linux `deploy` switches for the
    tested snapshot, updating boot loaders, followed by the Mac's **TTY-backed
    `nh darwin switch --no-nom`**, for the same published revision. Enter the Mac's
    password when sudo/Homebrew asks; no password is stored or forwarded by the
-   wrapper. There is no `--yes` mode.
+   wrapper. Mac deployments always require confirmation.
 
-The Mac switch runs only after **both** Linux switches succeed. If it fails or
+The Mac switch runs only after **all** Linux switches succeed. If it fails or
 loses SSH after that point, the command exits nonzero and explicitly reports that
 Linux switches remain applied. It does **not** attempt a cross-platform rollback.
 An unreachable/unready Mac stops early with an explicit `--no-mac` suggestion;
@@ -219,7 +227,7 @@ The existing Linux Jordan user has `NOPASSWD` sudo. The draft sets:
 - batch-mode SSH with strict host-key checks, a 10-second connect timeout,
   and bounded keepalives;
 - `nix.settings.trusted-users = [ "root" "jordangarrison" ]` **only** on
-  endeavour, discovery, and opportunity, via `modules/nixos/deploy-target.nix`.
+  the six deploy-rs nodes via `modules/nixos/deploy-target.nix`.
 
 Nix trust is root-equivalent. Jordan explicitly approved this host-scoped grant;
 he already has unrestricted sudo. It is needed because an ordinary, untrusted

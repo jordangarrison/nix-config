@@ -9,6 +9,10 @@ import tempfile
 import unittest
 
 SCRIPT = Path(sys.argv.pop(1)).resolve()
+FLEET_TARGETS = [
+    f"/nix/store/fleet-snapshot#{node}.system"
+    for node in ("discovery", "curiosity", "perseverance", "endeavour")
+]
 MOCK = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
 name = pathlib.Path(sys.argv[0]).name
@@ -36,6 +40,9 @@ elif name == "nix":
     elif args[0] == "eval":
         print(json.dumps({"sshUser": "jordangarrison", "sshOpts": ["-o", "BatchMode=yes"],
                           "nodes": {"discovery": {"hostname": "discovery"},
+                                    "curiosity": {"hostname": "curiosity.owl-yo.ts.net"},
+                                    "perseverance": {"hostname": "perseverance.owl-yo.ts.net"},
+                                    "spirit": {"hostname": "spirit.owl-yo.ts.net"},
                                     "endeavour": {"hostname": "localhost"},
                                     "opportunity": {"hostname": "opportunity.owl-yo.ts.net"}}}))
     else:
@@ -110,10 +117,7 @@ class DeploymentGates(unittest.TestCase):
         self.assertNotIn("--test", deploys[1])
         for call in deploys:
             index = call.index("--targets")
-            self.assertEqual(call[index + 1:call.index("--", index)], [
-                "/nix/store/fleet-snapshot#discovery.system",
-                "/nix/store/fleet-snapshot#endeavour.system",
-            ])
+            self.assertEqual(call[index + 1:call.index("--", index)], FLEET_TARGETS)
             self.assertIn("--no-update-lock-file", call)
         names = [c[0] for c in calls]
         build_index = next(i for i, c in enumerate(calls) if c[:2] == ["nix", "build"])
@@ -135,11 +139,29 @@ class DeploymentGates(unittest.TestCase):
         self.assertIn("H952L3DPHH (jordan.garrison@h952l3dphh): /nix/store/old-nixos-system", record)
         self.assertIn("sudo env HOME=/var/root /nix/store/old-nixos-system/activate", record)
         self.assertIn("discovery (discovery): /nix/store/old-nixos-system", record)
+        for pi in ("curiosity", "perseverance"):
+            self.assertIn(f"{pi} ({pi}.owl-yo.ts.net): /nix/store/old-nixos-system", record)
+        self.assertFalse(any("spirit" in arg for c in calls if c[0] == "ssh" for arg in c))
         self.assertIn("endeavour (localhost): /nix/store/old-nixos-system", record)
         self.assertIn("switch-to-configuration switch", record)
         self.assertNotIn("opportunity", record)
         self.assertFalse(any("opportunity" in arg for c in calls if c[0] == "ssh" for arg in c))
         self.assertEqual(result.stdout.count("[y/N]"), 1)
+
+    def test_linux_yes_switches_only_after_successful_tests(self):
+        args = ["--yes", "--no-mac"]
+        result, calls, _ = self.run_wrapper(args, answer=b"n\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("[y/N]", result.stdout)
+        self.assertFalse(any("jordan.garrison@h952l3dphh" in c for c in calls))
+        deploys = [c for c in calls if c[0] == "deploy"]
+        self.assertEqual(["--test" in c for c in deploys], [True, False])
+        for call in deploys:
+            self.assertEqual(call[call.index("--targets") + 1:call.index("--")], FLEET_TARGETS)
+
+        result, calls, _ = self.run_wrapper(args, TEST_FAIL="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(["--test" in c for c in calls if c[0] == "deploy"], [True])
 
     def test_declining_or_eof_never_switches(self):
         for answer in (b"n\n", b"\n", b"\x04", b"no\n"):
@@ -185,10 +207,7 @@ class DeploymentGates(unittest.TestCase):
         self.assertIn("Mac excluded by --no-mac", result.stdout)
         for call in (c for c in calls if c[0] == "deploy"):
             index = call.index("--targets")
-            self.assertEqual(call[index + 1:call.index("--", index)], [
-                "/nix/store/fleet-snapshot#discovery.system",
-                "/nix/store/fleet-snapshot#endeavour.system",
-            ])
+            self.assertEqual(call[index + 1:call.index("--", index)], FLEET_TARGETS)
         self.assertNotIn("opportunity", record)
         self.assertFalse(any("opportunity" in arg for c in calls if c[0] == "ssh" for arg in c))
 
@@ -229,7 +248,9 @@ class DeploymentGates(unittest.TestCase):
 
     def test_wrong_machine_and_unknown_options_fail_closed(self):
         for args, overrides in (((), {"MOCK_HOST": "discovery"}),
-                                (("--yes",), {}), ((".", "extra"), {})):
+                                (("--yes",), {}), (("--unknown",), {}),
+                                (("--no-mac", "--build-only", "--yes"), {}),
+                                ((".", "extra"), {})):
             with self.subTest(args=args, overrides=overrides):
                 result, calls, _ = self.run_wrapper(args=args, **overrides)
                 self.assertNotEqual(result.returncode, 0)

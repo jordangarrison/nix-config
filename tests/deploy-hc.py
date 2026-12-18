@@ -107,9 +107,14 @@ class Launcher(unittest.TestCase):
         self.assertEqual(result.returncode, 6)
         self.assertEqual(run[:2], ['hc', 'run'])
 
-    def test_no_alternate_source_or_unattended_switch(self):
-        for arg in ('.', '--yes'):
-            result, calls = self.launch(arg)
+    def test_linux_yes_is_forwarded_to_pinned_wrapper(self):
+        result, (run,) = self.launch('--no-mac', '--yes')
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(run[-4:], ['--', '--no-mac', '--yes', FLAKE])
+
+    def test_no_alternate_source_or_invalid_yes(self):
+        for args in (('.',), ('--yes',), ('--no-mac', '--yes', '--build-only')):
+            result, calls = self.launch(*args)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(calls, [])
 

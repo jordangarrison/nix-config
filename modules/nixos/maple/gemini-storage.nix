@@ -27,7 +27,9 @@ in
       what = stateDir;
       where = "/var/lib/maple";
       type = "none";
-      options = "bind,nodev,nosuid,noexec";
+      # The directory helper runs after basic.target. Ordering this mount
+      # before local-fs.target would make boot wait on itself.
+      options = "bind,nodev,nosuid,noexec,nofail";
       requires = [ "mnt-gemini.mount" "maple-state-directory.service" ];
       after = [ "mnt-gemini.mount" "maple-state-directory.service" ];
       bindsTo = [ "mnt-gemini.mount" ];

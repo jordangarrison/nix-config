@@ -19,7 +19,9 @@ let
     secretOrdering = lib.elem "maple-secrets.service" service.requires && lib.elem "maple-secrets.service" service.after;
     secretDirectoryPrivate = cfg.systemd.services.maple-secrets.serviceConfig.StateDirectoryMode == "0700";
     secretFilePermissions = lib.hasInfix "chmod 0600" cfg.systemd.services.maple-secrets.script;
-    mountRequired = service.unitConfig.RequiresMountsFor == "/var/lib/maple";
+    mountRequired = service.unitConfig.RequiresMountsFor == "/var/lib/maple"
+      && lib.elem "var-lib-maple.mount" service.requires;
+    bindMountOutsideEarlyBoot = lib.elem "nofail" (lib.splitString "," mount.options);
     stateOnGemini = mount.what == "/mnt/gemini/maple" && mount.type == "none";
     mountOrdering = lib.elem "mnt-gemini.mount" mount.requires
       && lib.elem "maple-state-directory.service" mount.requires

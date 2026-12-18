@@ -62,7 +62,8 @@ in
   };
 
   systemd.services.maple = {
-    requires = [ "maple-secrets.service" ];
+    # The bind mount is optional for boot, but mandatory for Maple.
+    requires = [ "maple-secrets.service" "var-lib-maple.mount" ];
     after = [ "maple-secrets.service" ];
     # This also orders shutdown: cleanly stop chDB before unmounting.
     # A failed mount must never fall back to writing on the root filesystem.

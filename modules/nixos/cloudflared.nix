@@ -14,6 +14,7 @@
         "drawl.jordangarrison.dev" = "http://localhost:5555";
         "four.jordangarrison.dev" = "http://localhost:4002";
         "bingo.garrisonsbygrace.com" = "http://localhost:4003";
+        "cg.garrisonsbygrace.com" = "http://localhost:4004";
       };
     };
   };

@@ -48,7 +48,7 @@ in
       # (requires --force/HOMEBREW_ASK). nix-darwin fix tracked in PR #1774 / issue #1787.
       cleanup = "none";
     };
-    taps = [ "homebrew/services" "deskflow/homebrew-tap" "manaflow-ai/cmux" ];
+    taps = [ "homebrew/services" "deskflow/homebrew-tap" ];
     brews = [
       "fzf"
       "mas"
@@ -65,7 +65,6 @@ in
       "basecamp"
       "brave-browser"
       "chatgpt"
-      "cmux"
       "chatgpt-atlas"
       "claude"
       "codex-app"
@@ -170,7 +169,7 @@ in
   #    every tailnet request with an empty 403. Binding a non-loopback address
   #    switches the check off. Binding the tailnet IP directly would be the
   #    tidier fix, but then the address only exists while Tailscale is up and
-  #    local clients on 127.0.0.1 (Superwhisper, cmux, `ollama run`) break.
+  #    local clients on 127.0.0.1 (Superwhisper, `ollama run`) break.
   #
   # 3. 0.0.0.0 is not the same as "on the LAN" here. The only way in is
   #    `tailscale serve`, which terminates inside tailscaled and dials ollama

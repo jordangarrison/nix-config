@@ -6,10 +6,8 @@
 # state stays in ~/.local/state/jagpi/default. Options: jagpi's
 # nix/home-manager.nix.
 #
-# Lifetime: a user unit under default.target, so it starts at login, not at
-# boot (Linger=no), and stops with the last session. That matches herdr, whose
-# server the bot needs; boot-time availability would need linger plus a herdr
-# service of its own.
+# With linger enabled, the user manager starts default.target at boot,
+# before the system network is necessarily ready.
 {
   config,
   inputs,
@@ -73,6 +71,16 @@
       "KartingCoach/*"
     ];
   };
+
+  # A user unit cannot order itself after the system's network-online.target.
+  # Check DNS and outbound HTTPS before jagpi catches up overdue routines.
+  # Any HTTP status proves connectivity; Restart=on-failure retries in 5s.
+  systemd.user.services.jagpi-default.Service.ExecStartPre = map (
+    host: "${pkgs.curl}/bin/curl -q --silent --show-error --head --max-time 5 --output /dev/null https://${host}/"
+  ) [
+    "slack.com"
+    "chatgpt.com"
+  ];
 
   # New T3 workers belong on the always-on t3code.service, not the desktop
   # app's local server. `t3 thread start` without --base-dir uses

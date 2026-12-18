@@ -164,7 +164,7 @@ nix develop
 - **Multi-user** - Family members have individual configurations
 - **Multiple DEs** - GNOME, Hyprland, and Niri available
 - **Tablet mode** - Touchscreen gestures, auto-rotation, and on-screen keyboard (opportunity)
-- **Home server** - Self-hosted services on endeavour (Forgejo, Jellyfin, Searx, Greenlight)
+- **Home server** - Self-hosted services on endeavour (Forgejo, Jellyfin, Searx, AgentsView)
 - **Modular** - 25 NixOS modules + 16 Home Manager modules + 9 overlays
 - **Development ready** - Emacs (Doom), Neovim (nvf), Zed, Docker, and more
 - **Custom packages** - 10 custom utilities via packages/ directory

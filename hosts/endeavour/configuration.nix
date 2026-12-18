@@ -2,7 +2,7 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running 'nixos-help').
 
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   imports = [
@@ -84,7 +84,8 @@
     defaultWindowManager = "gnome-session";
   };
 
-  systemd.services."gnome-remote-desktop".wantedBy = [ "graphical.target" ];
+  services.gnome.gnome-remote-desktop.enable = lib.mkForce false;
+  services.emacs.enable = lib.mkForce false;
   systemd.targets = {
     sleep.enable = false;
     suspend.enable = false;

@@ -12,7 +12,7 @@ in
 {
   services.forgejo-runner.instances = {
     docker = {
-      enable = true;
+      enable = false;
       settings = {
         server.connections.default = connection "e60797b0-3d95-4c2d-aa6d-b8a9322ad487";
         runner.labels = [
@@ -28,7 +28,7 @@ in
     };
 
     native = {
-      enable = true;
+      enable = false;
       settings = {
         server.connections.default = connection "242c7e13-d2f0-49f6-8d47-aad9524fa5cb";
         runner.labels = [ "native:host" ];

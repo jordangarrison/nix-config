@@ -128,7 +128,6 @@ in
     blueman
 
     # Authentication
-    polkit_gnome
   ];
 
   # Niri configuration via programs.niri.settings
@@ -289,12 +288,7 @@ in
       }
       # Noctalia shell is managed via systemd.user.services.noctalia-shell
       # (see above) so it self-heals across package upgrades.
-      # Authentication agent
-      {
-        command = [
-          "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
-        ];
-      }
+      # niri-flake supplies the KDE polkit agent.
       # GNOME Keyring (for secrets/passwords - needed by Signal, etc.)
       {
         command = [
@@ -397,11 +391,6 @@ in
         # into transparent windows (niri issue #1823)
         draw-border-with-background = false;
       }
-      # Float authentication dialogs
-      {
-        matches = [ { app-id = "^polkit-gnome-authentication-agent-1$"; } ];
-        open-floating = true;
-      }
       # Float file picker dialogs
       {
         matches = [ { app-id = "^xdg-desktop-portal.*$"; } ];
@@ -447,6 +436,8 @@ in
       "Mod+B".action.spawn = "brave";
       "Mod+E".action.spawn = [
         "emacsclient"
+        "-a"
+        "emacs"
         "-c"
       ];
       "Mod+N".action.spawn = "obsidian";

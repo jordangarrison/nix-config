@@ -7,7 +7,7 @@
   inputs,
   userApps ? { },
   ...
-}@args:
+}:
 
 let
   borkedNsScriptPath = pkgs.writeTextFile {
@@ -23,11 +23,10 @@ let
   # Live-checkout path for hand-authored agent content (see ./agents)
   agentsLive = "${config.home.homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/agents";
   jagpiStatuslineEnabled = config.services.jagpi.enable or false;
-  onwatchStatuslineEnabled = args.osConfig.systemd.services.onwatch.enable or false;
   jagpiStatuslineInstance = if jagpiStatuslineEnabled then config.services.jagpi.instance else "";
   claudeStatuslineWithJagpi = pkgs.writeShellScript "claude-statusline-with-jagpi" ''
     exec ${pkgs.python3}/bin/python3 ${./agents/claude/jagpi-statusline.py} \
-      ${lib.optionalString onwatchStatuslineEnabled "--onwatch"} ${lib.escapeShellArg jagpiStatuslineInstance} \
+      ${lib.escapeShellArg jagpiStatuslineInstance} \
       ${pkgs.bash}/bin/bash "$HOME/.claude/statusline.sh"
   '';
   # Shape one programs.mcp server for a client: `remote` for url servers,
@@ -317,7 +316,7 @@ in
       statusLine = {
         type = "command";
         command =
-          if jagpiStatuslineEnabled || onwatchStatuslineEnabled then
+          if jagpiStatuslineEnabled then
             "${claudeStatuslineWithJagpi}"
           else
             ''bash "$HOME/.claude/statusline.sh"'';
@@ -877,13 +876,6 @@ in
 
       # Google Workspace CLI
       gws
-    ]
-    # AI quota tracker (endeavour also runs it as a service, see
-    # modules/nixos/onwatch.nix). Linux only: on Darwin its Go tests call
-    # `ps`, which the Nix build environment does not provide, so the build
-    # fails.
-    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-      inputs.onwatch.packages.${pkgs.stdenv.hostPlatform.system}.default
     ]
     ++ lib.optionals (userApps.google-cloud-sdk.enable or false) [
       (stable.google-cloud-sdk.withExtraComponents [
@@ -1455,10 +1447,10 @@ in
 
   home.shellAliases = {
     # Editors (use emacs-pgtk on Linux for native Wayland support)
-    ec = "${emacsPackage}/bin/emacsclient -nw";
-    e = "${emacsPackage}/bin/emacsclient -nw";
-    ee = "${emacsPackage}/bin/emacsclient -nw $(${pkgs.fd}/bin/fd --type f | ${pkgs.fzf}/bin/fzf --preview '${pkgs.bat}/bin/bat --style=numbers --color=always --line-range :500 {}')";
-    eg = "${emacsPackage}/bin/emacsclient";
+    ec = "${emacsPackage}/bin/emacsclient -a emacs -nw";
+    e = "${emacsPackage}/bin/emacsclient -a emacs -nw";
+    ee = "${emacsPackage}/bin/emacsclient -a emacs -nw $(${pkgs.fd}/bin/fd --type f | ${pkgs.fzf}/bin/fzf --preview '${pkgs.bat}/bin/bat --style=numbers --color=always --line-range :500 {}')";
+    eg = "${emacsPackage}/bin/emacsclient -a emacs";
     n = "nvim";
     view = "vim -R";
 

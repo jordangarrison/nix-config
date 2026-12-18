@@ -1,4 +1,4 @@
-"""Feed the enabled local quota trackers, then render Claude Code's status line."""
+"""Feed jagpi, then render Claude Code's status line."""
 
 import argparse
 import json
@@ -63,17 +63,11 @@ def publish_jagpi(payload, instance):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--onwatch", action="store_true")
     parser.add_argument("instance", help="jagpi instance, or an empty string to skip its feed")
     parser.add_argument("renderer", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
     payload = sys.stdin.buffer.read()
-    if args.onwatch:
-        try:
-            write_private(Path.home() / ".onwatch/data/anthropic-statusline.json", payload)
-        except OSError:
-            pass
     if args.instance:
         try:
             publish_jagpi(payload, args.instance)

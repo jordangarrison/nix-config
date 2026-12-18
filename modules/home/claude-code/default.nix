@@ -122,9 +122,7 @@ in
         ''
       );
 
-    # Link managed files first, including the onWatch config that stops it
-    # from rewriting our status-line command. Herdr still gets the last word
-    # on hook wiring.
+    # Link managed files first. Herdr gets the last word on hook wiring.
     home.activation.claudeCodeSettingsMerge = lib.mkIf (cfg.settings != { }) (
       lib.hm.dag.entryBetween [ "herdrIntegrations" ] [ "linkGeneration" ] ''
         claudeSettings="$HOME/.claude/settings.json"

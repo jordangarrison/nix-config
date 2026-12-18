@@ -36,7 +36,7 @@ Wallpaper is managed separately via **swaybg**.
 | `Mod+Return` | Ghostty terminal |
 | `Mod+Shift+Return` | WezTerm SSH to endeavour |
 | `Mod+B` | Brave browser |
-| `Mod+E` | Emacs client |
+| `Mod+E` | Emacs client (falls back to Emacs) |
 | `Mod+N` | Obsidian |
 | `Mod+F` | Yazi file manager (in Ghostty) |
 | `Mod+Shift+F` | Nautilus file manager |

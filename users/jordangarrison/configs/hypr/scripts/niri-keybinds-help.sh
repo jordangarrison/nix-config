@@ -8,7 +8,7 @@ show_keybinds() {
 [LAUNCHERS]
 Super + Return            → Terminal (WezTerm)
 Super + B                 → Browser (Brave)
-Super + E                 → Emacs
+Super + E                 → Emacs (client or standalone)
 Super + N                 → Obsidian
 Super + F                 → File manager (Yazi)
 Super + Shift + F         → File manager (Nautilus)

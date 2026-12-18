@@ -101,18 +101,6 @@
       url = "github:DuskSystems/nix-zed-extensions";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    greenlight = {
-      url = "github:jordangarrison/greenlight";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    panko = {
-      url = "github:jordangarrison/panko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    drawl = {
-      url = "github:jordangarrison/drawl";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     tic-tac-toe-4-in-a-row = {
       url = "github:jordangarrison/tic-tac-toe-4-in-a-row";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -144,10 +132,6 @@
     };
     tuicr = {
       url = "github:agavra/tuicr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    onwatch = {
-      url = "github:onllm-dev/onwatch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     try = {
@@ -248,9 +232,6 @@
       focus-fox,
       firefox-nightly,
       nix-zed-extensions,
-      greenlight,
-      panko,
-      drawl,
       tic-tac-toe-4-in-a-row,
       bingo,
       garage,
@@ -455,13 +436,8 @@
             ./modules/nixos/audio/speech-dispatcher.nix
             ./modules/nixos/development.nix
             ./modules/nixos/searx.nix
-            ./modules/super-productivity/server.nix
-            ./modules/super-productivity/app.nix
             ./modules/nixos/postgres.nix
-            ./modules/nixos/greenlight.nix
-            ./modules/nixos/panko.nix
             ./modules/nixos/agentsview.nix
-            ./modules/nixos/onwatch.nix
             ./modules/nixos/executor.nix
             ./modules/nixos/maple.nix
             ./modules/nixos/otel-collector.nix
@@ -469,7 +445,6 @@
             ./modules/nixos/isp-snitch.nix
             ./modules/nixos/norish.nix
             ./modules/nixos/garage-hub.nix
-            ./modules/nixos/drawl.nix
             ./modules/nixos/tic-tac-toe-4-in-a-row.nix
             ./modules/nixos/bingo.nix
             ./modules/nixos/cloudflared.nix
@@ -495,9 +470,6 @@
             nixos-hardware.nixosModules.common-gpu-amd
             home-manager.nixosModules.home-manager
             ./modules/home/defaults.nix
-            greenlight.nixosModules.default
-            panko.nixosModules.default
-            drawl.nixosModules.default
             tic-tac-toe-4-in-a-row.nixosModules.default
             bingo.nixosModules.default
             garage.nixosModules.hub
@@ -570,10 +542,6 @@
               # Enable DNS-level ad blocking
               services.dns-blocking.enable = true;
 
-              # Super Productivity: sync server + web app, and the desktop app.
-              services.super-productivity.enable = true;
-              programs.super-productivity.enable = true;
-
               # Import home modules for jordangarrison on endeavour
               home-manager.users.jordangarrison.imports = [
                 ./modules/home/niri
@@ -637,7 +605,6 @@
             ./users/isla/nixos.nix
             ./hosts/opportunity/configuration.nix
             ./modules/nixos/deploy-target.nix
-            ./modules/super-productivity/app.nix
             nixos-hardware.nixosModules.framework-12-13th-gen-intel
             home-manager.nixosModules.home-manager
             ./modules/home/defaults.nix
@@ -708,9 +675,6 @@
 
               # Enable tablet mode for Framework 12 touchscreen
               tablet-mode.enable = true;
-
-              programs.super-productivity.enable = true;
-
             }
           ];
 
@@ -750,15 +714,12 @@
             ./users/jane/nixos.nix
             ./users/isla/nixos.nix
             ./hosts/voyager/configuration.nix
-            ./modules/super-productivity/app.nix
             inputs.disko.nixosModules.disko
             (import ./hosts/voyager/disko.nix { })
             nixos-hardware.nixosModules.apple-macbook-pro-12-1
             home-manager.nixosModules.home-manager
             ./modules/home/defaults.nix
             {
-              programs.super-productivity.enable = true;
-
               # Configure users for voyager
               users.jordangarrison = {
                 enable = true;
@@ -826,14 +787,11 @@
             ./users/isla/nixos.nix
             ./hosts/discovery/configuration.nix
             ./modules/nixos/deploy-target.nix
-            ./modules/super-productivity/app.nix
             nixos-hardware.nixosModules.common-cpu-amd
             nixos-hardware.nixosModules.common-pc-ssd
             home-manager.nixosModules.home-manager
             ./modules/home/defaults.nix
             {
-              programs.super-productivity.enable = true;
-
               # Configure users for discovery (GNOME desktop with PipeWire).
               users.jordangarrison = {
                 enable = true;
@@ -909,12 +867,10 @@
             ./modules/nixos/emacs.nix
             ./modules/nixos/fonts.nix
             ./hosts/flomac/configuration.nix
-            ./modules/super-productivity/app.nix
             home-manager.darwinModules.home-manager
             ./modules/home/defaults.nix
             {
               nix.enable = false;
-              programs.super-productivity.enable = true;
               nixpkgs.config.allowUnfree = true;
               home-manager = {
                 users."jordan.garrison" = import ./users/jordangarrison/home-darwin.nix;

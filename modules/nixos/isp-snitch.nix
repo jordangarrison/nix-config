@@ -15,7 +15,7 @@ let
 in
 {
   services.isp-snitch = {
-    enable = true;
+    enable = false;
     # Loopback only; nginx is the front door.
     openFirewall = false;
     settings = {
@@ -27,14 +27,14 @@ in
     };
   };
 
-  security.acme.certs.${host} = {
+  security.acme.certs.${host} = lib.mkIf config.services.isp-snitch.enable {
     group = "nginx";
     # The system resolver (Tailscale -> blocky) caches the challenge record's
     # NXDOMAIN, so lego's propagation check times out. Check via Cloudflare.
     dnsResolver = "1.1.1.1:53";
   };
 
-  services.nginx.virtualHosts.${host} = {
+  services.nginx.virtualHosts.${host} = lib.mkIf config.services.isp-snitch.enable {
     forceSSL = true;
     useACMEHost = host;
     locations."/" = {

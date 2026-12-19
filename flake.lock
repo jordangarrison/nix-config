@@ -874,11 +874,11 @@
         "slack-cli": "slack-cli"
       },
       "locked": {
-        "lastModified": 1797554842,
-        "narHash": "sha256-IfrdVOYy1dqVjiUQIOw2FUCaKQgz/DTGTyc38JaixQM=",
+        "lastModified": 1797630216,
+        "narHash": "sha256-ndF8TpvG27yI0b5kZkVG0eW5zFvPR61kUcbHfQRZvP0=",
         "ref": "refs/heads/main",
-        "rev": "695895be8d51711c8ccc2cf89e58e85e9043f29a",
-        "revCount": 638,
+        "rev": "27cb3cd3899db31293351fb2fbf577d44bfce83d",
+        "revCount": 641,
         "type": "git",
         "url": "ssh://git@github.com/jordangarrison/jagpi"
       },

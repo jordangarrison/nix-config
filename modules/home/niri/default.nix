@@ -37,6 +37,9 @@ let
   # Get hostname from osConfig if available (NixOS), otherwise use null
   hostname = if osConfig != null then osConfig.networking.hostName else null;
 
+  # DisplayPort numbering can change when monitors reconnect.
+  endeavourPrimary = "LG Electronics LG HDR 4K 0x00045DFB";
+
   # Determine if this is a laptop using the shared machine type config
   isLaptop = osConfig != null && osConfig.gbg-config.machine.type == "laptop";
 
@@ -179,7 +182,7 @@ in
             y = 0;
           };
         };
-        "DP-3" = {
+        ${endeavourPrimary} = {
           mode = {
             width = 3840;
             height = 2160;
@@ -326,14 +329,14 @@ in
     };
 
     # Workspaces configuration - hostname-aware
-    # endeavour: all named workspaces on primary monitor (DP-3), DP-4 gets dynamic workspaces
+    # endeavour: named workspaces on the LG, dynamic workspaces elsewhere
     # opportunity: all named workspaces on eDP-1 (Framework internal display)
     workspaces =
       let
         # Determine primary output based on hostname
         primaryOutput =
           if hostname == "endeavour" then
-            "DP-3"
+            endeavourPrimary
           else if hostname == "opportunity" then
             "eDP-1"
           else

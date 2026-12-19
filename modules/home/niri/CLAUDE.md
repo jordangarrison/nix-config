@@ -127,12 +127,13 @@ instance. Startup failures are logged to `$XDG_RUNTIME_DIR/jagpi-ghostty.log`.
 
 ## Monitor Configuration
 
-Configured for endeavour desktop with dual monitors:
+Configured outputs for the endeavour desktop:
 
-- **DP-3** (Primary): 3840x2160 @ 60Hz, scale 1.5
-- **DP-4** (Secondary): 2560x1440 @ 165Hz, 270 rotation (portrait)
+- **LG HDR 4K** (primary, matched by make/model/serial): 3840x2160 @ 60Hz, scale 1.5
+- **DP-2** (secondary): 1920x1080 @ 60Hz
+- **DP-4** (secondary): 2560x1440 @ 60Hz, 270 rotation (portrait)
 
-All named workspaces (1-10) are assigned to DP-3. DP-4 gets dynamic workspaces only.
+All named workspaces (1-10) are assigned to the LG. Other outputs get dynamic workspaces only.
 
 ## Layout Settings
 
@@ -198,10 +199,10 @@ Niri validates config at build time. Errors appear during `nh os build`. Common 
 - Cursor options are `theme`/`size`, not `xcursor-theme`/`xcursor-size`
 
 ### Workspaces on wrong monitor
-Explicitly set `open-on-output` for named workspaces:
+Check `niri msg outputs` and `niri msg workspaces`. Use the same monitor identity for the output settings and named workspaces, since connector numbers can change:
 ```nix
 workspaces = {
-  "1" = { open-on-output = "DP-3"; };
+  "1" = { open-on-output = endeavourPrimary; };
 };
 ```
 

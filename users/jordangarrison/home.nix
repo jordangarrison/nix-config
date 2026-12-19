@@ -50,6 +50,7 @@ in
     ../../modules/home/claude-code
     ../../modules/home/codex
     ../../modules/home/cursor-agent
+    ../../modules/home/linear-coding-worker
   ];
 
   programs.agent-skills = {

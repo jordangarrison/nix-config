@@ -47,10 +47,10 @@ settings are unchanged. This collector is not an agent-telemetry proxy.
 | Source | Maple `service.name` | Content |
 | --- | --- | --- |
 | `hostmetrics`, every 60 seconds | `hostmetrics` | CPU, memory, load, disk I/O, filesystem usage for `/` and `/mnt/gemini`, network I/O, process-state counts. No per-process arguments. |
-| `journald` | `system-journal` | System journal, emergency through info. Unit and other journal fields are in `journald` attributes; message is the body. No debug, Blocky info-level DNS query noise, collector/Maple feedback, or duplicate nginx journal records. |
-| `filelog/nginx-access` | `nginx-access` | `/var/log/nginx/access.log`, JSON: timestamp, host, method, path **without query string**, status, bytes, request duration. No client IP, authorization, cookies, referrer, or user-agent. |
+| `journald` | `system-journal` | System journal, emergency through info. Unit and other journal fields are in `journald` attributes; message is the body. No debug, info-level Blocky or logind messages, routine session scope info, collector/Maple feedback, or duplicate nginx journal records. |
+| `filelog/nginx-access` | `nginx-access` | `/var/log/nginx/access.log`, JSON: timestamp, host, method, path **without query string**, status, bytes, request duration. Successful Maple OTLP writes stay local; failures are exported. No client IP, authorization, cookies, referrer, or user-agent. |
 | `filelog/nginx-error` | `nginx-error` | `/var/log/nginx/error.log`, nginx text format, warn and above, with parsed time/severity. |
-| nginx `ngx_otel_module` | `nginx` | Request spans at 1% sampling, via loopback OTLP/gRPC to the collector. Query strings, user agents, and client socket addresses/ports are removed before export. |
+| nginx `ngx_otel_module` | `nginx` | Request spans at 0.1% sampling, via loopback OTLP/gRPC to the collector. Query strings, user agents, and client socket addresses/ports are removed before export. |
 | Executor OTLP/HTTP | Preserved from Executor | Application traces, logs, and metrics. All carry `service.namespace=executor`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
 | T3 Code OTLP/HTTP | Preserved from T3 Code | Server traces, logs, and metrics via loopback `127.0.0.1:4320` (`modules/nixos/t3code-telemetry.nix`). Uses `T3CODE_OTLP_*_URL` so child agent shells do not inherit `OTEL_*`. All carry `service.namespace=t3code`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
 
@@ -185,7 +185,7 @@ secret is needed. Once applied:
 3. Filter logs by `system-journal`, `nginx-access`, and `nginx-error`. A normal
    site request should produce an access record. Confirm new records after the
    first log rotation and a collector restart.
-4. Filter traces by `service.name=nginx`. About one in 100 requests is sampled;
+4. Filter traces by `service.name=nginx`. About one in 1,000 requests is sampled;
    a quiet host may take a while to show a trace. These are nginx request spans,
    not automatic backend instrumentation. Backends must support W3C context to
    join the trace.
@@ -218,7 +218,7 @@ It never reads the host's secrets.
 nixpkgs builds the module and nginx against the same source/ABI and loads the
 module dynamically. The standard nginx config build also checks its directives.
 
-`split_clients` samples 1% by freshly generated trace ID. `otel_trace_context
+`split_clients` samples 0.1% by freshly generated trace ID. `otel_trace_context
 inject` overwrites incoming context so a caller's sampled flag cannot force
 100% tracing. This intentionally does not join incoming parent traces. Upstream
 requests receive the new W3C context. The collector listens only on

@@ -21,8 +21,8 @@ in
     otlp.enable = false;
     hostmetrics.mountPoints = [ "/" "/mnt/gemini" ];
     # Avoid ingest/export feedback loops and duplicate nginx error logs.
-    # Blocky's successful DNS-query logs dominate the journal; retain warnings/errors.
-    journald.filterExpr = ''body["_SYSTEMD_UNIT"] in ["opentelemetry-collector.service", "maple.service", "nginx.service"] or (body["_SYSTEMD_UNIT"] == "blocky.service" and body["PRIORITY"] == "6")'';
+    # Drop routine DNS and session lifecycle messages, never warnings or SSH auth logs.
+    journald.filterExpr = ''body["_SYSTEMD_UNIT"] in ["opentelemetry-collector.service", "maple.service", "nginx.service"] or (body["PRIORITY"] == "6" and (body["_SYSTEMD_UNIT"] == "blocky.service" or body["_SYSTEMD_UNIT"] == "systemd-logind.service" or (body["_SYSTEMD_UNIT"] == "init.scope" and body["UNIT"] != nil and body["UNIT"] matches "^session-[0-9]+[.]scope$")))'';
     maple = {
       endpoint = "http://127.0.0.1:4318";
       localService = true;
@@ -40,6 +40,10 @@ in
         operators = [{
           type = "json_parser";
           timestamp = { parse_from = "attributes.time"; layout_type = "gotime"; layout = "2006-01-02T15:04:05Z07:00"; };
+        } {
+          # Keep local access logs and export failures, not successful telemetry about telemetry.
+          type = "filter";
+          expr = ''attributes.host == "maple.jordangarrison.dev" and attributes.path in ["/v1/logs", "/v1/metrics", "/v1/traces"] and attributes.status >= 200 and attributes.status < 300'';
         }];
       };
       "filelog/nginx-error" = {

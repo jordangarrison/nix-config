@@ -14,7 +14,7 @@
       }
       otel_service_name nginx;
       split_clients "$otel_trace_id" $maple_trace_sample {
-        1% on;
+        0.1% on;
         * off;
       }
       otel_trace $maple_trace_sample;

@@ -33,7 +33,7 @@ let
     tracingModule = lib.any (module: module.pname == "otel") cfg.services.nginx.additionalModules;
     loopbackTraceReceiver = settings.receivers.otlp.protocols.grpc.endpoint == "127.0.0.1:4317"
       && !(lib.elem 4317 cfg.networking.firewall.allowedTCPPorts);
-    modestSampling = lib.hasInfix "1% on;" cfg.services.nginx.commonHttpConfig
+    modestSampling = lib.hasInfix "0.1% on;" cfg.services.nginx.commonHttpConfig
       && lib.hasInfix "otel_trace_context inject;" cfg.services.nginx.commonHttpConfig;
     noNginxDependency = !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.nginx.requires)
       && !(lib.elem "opentelemetry-collector.service" cfg.systemd.services.nginx.after);

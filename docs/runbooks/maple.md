@@ -89,6 +89,23 @@ ingest and checkpoint writes can fail; there is no automatic deletion on
 ENOSPC. Reduce telemetry at the exporters or plan a data migration before that.
 Do not delete ClickHouse files while Maple runs.
 
+## Storage health
+
+NixOS hosts with host telemetry run `storage-health.timer` every 15 minutes.
+Check `journalctl -u storage-health -p warning --since today` on the host.
+This is local reporting, not push notification. Local block devices warn at
+80% and become critical at 90%. On endeavour the check also reports a missing
+registry, a checkpoint over two hours old, or two or more consecutive refresh
+failures since the last promotion. The count comes from Maple's journal;
+checkpoint age still works if those messages have rotated out.
+
+Allow room for **both** a new snapshot and its validation restore in addition
+to the live data and two published checkpoints. The old previous checkpoint
+is retired only after successful promotion. A failed operation can leave an
+unpublished snapshot until the next reconciliation. Do not remove snapshots,
+operation records, or registry entries by hand. `maple schema gc` does not
+clean up pending checkpoint operations.
+
 ## Recovery and migration
 
 Checkpoints refresh every 30 minutes. After an unclean stop Maple deliberately

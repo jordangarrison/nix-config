@@ -61,6 +61,14 @@ in
     '';
   };
 
+  systemd.services.storage-health = {
+    environment.MAPLE_STATE = "/var/lib/maple/.maple/data/backups/state.json";
+    serviceConfig = {
+      User = "maple";
+      SupplementaryGroups = [ "systemd-journal" ];
+    };
+  };
+
   systemd.services.maple = {
     # The bind mount is optional for boot, but mandatory for Maple.
     requires = [ "maple-secrets.service" "var-lib-maple.mount" ];

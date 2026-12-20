@@ -88,6 +88,8 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("maple.service")
     machine.wait_for_unit("opentelemetry-collector.service")
     machine.wait_for_unit("nginx.service")
+    machine.succeed("systemctl is-active storage-health.timer")
+    machine.succeed("systemctl start storage-health.service")
     machine.wait_until_succeeds("test -s /var/lib/mock-maple/captured.jsonl")
     machine.wait_until_succeeds("journalctl -u opentelemetry-collector --grep 'Everything is ready'")
 
@@ -128,6 +130,13 @@ pkgs.testers.runNixOSTest {
     # Synthetic error line uses the declared nginx format and local timezone.
     machine.succeed("echo '2026/11/20 03:00:00 [error] 123#123: otel-error-marker' >> /var/log/nginx/error.log")
     machine.wait_until_succeeds("grep -q otel-error-marker /var/lib/mock-maple/captured.jsonl")
+    # The access filter must keep failed exports and other hosts' successful requests.
+    for host, status, marker in [("maple.jordangarrison.dev", 200, "drop-ingest"), ("maple.jordangarrison.dev", 500, "keep-error"), ("other.test", 200, "keep-other")]:
+        record = json.dumps({"time": "2026-01-01T00:00:00+00:00", "host": host, "path": "/v1/logs", "status": status, "marker": marker})
+        machine.succeed("echo " + shlex.quote(record) + " >> /var/log/nginx/access.log")
+    machine.wait_until_succeeds("grep -q keep-other /var/lib/mock-maple/captured.jsonl")
+    machine.wait_until_succeeds("grep -q keep-error /var/lib/mock-maple/captured.jsonl")
+    machine.fail("grep -q drop-ingest /var/lib/mock-maple/captured.jsonl")
     machine.succeed("systemctl start otel-journal-marker")
     machine.wait_until_succeeds("grep -q otel-journal-accepted /var/lib/mock-maple/captured.jsonl")
     machine.succeed("systemctl start blocky")

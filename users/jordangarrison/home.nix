@@ -366,6 +366,7 @@ in
       plan_mode_reasoning_effort = "xhigh";
       personality = "pragmatic";
       approvals_reviewer = "user";
+      features.code_mode = true;
       # Same list as programs.mcp. A deep merge, so servers codex or the
       # ChatGPT app add themselves (node_repl) stay.
       mcp_servers = lib.mkIf config.programs.mcp.enable (

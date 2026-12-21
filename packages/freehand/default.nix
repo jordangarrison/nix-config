@@ -30,21 +30,33 @@ let
     ];
     pythonImportsCheck = [ "anthropic" ];
   });
+
+  # FreeHand resizes attachments with Pillow 13. Drop this local pin once
+  # nixpkgs ships a compatible version.
+  pillow = python3Packages.pillow.overridePythonAttrs (old: rec {
+    version = "13.0.0";
+    src = fetchPypi {
+      inherit (old) pname;
+      inherit version;
+      hash = "sha256-zc0bolgXj3NW10FwyagbpOq2pdVXSLxAKloqb+a+NRA=";
+    };
+  });
 in
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "freehand";
-  version = "0.1.5";
+  version = "0.1.6";
   pyproject = true;
 
   src = fetchPypi {
     pname = "freehand_ai";
     inherit (finalAttrs) version;
-    hash = "sha256-9WF6mzpYEI8ZFKGKYbIoFOuwxP83rvl1MxVtgepogDc=";
+    hash = "sha256-gynoSpiX08FuYjVEYr0PnA/ALiV1Gt3XyBlcZP3Fr7U=";
   };
 
   build-system = [ python3Packages.setuptools ];
   dependencies = [
     anthropic
+    pillow
     python3Packages.prompt-toolkit
     python3Packages.rich
   ];

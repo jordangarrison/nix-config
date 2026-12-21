@@ -95,6 +95,12 @@ in
     '';
 
     systemd.defaultUnit = "graphical.target";
+
+    # Without a display manager, NixOS adds autovt@tty1 to getty.target.
+    # A switch starts it again, and Conflicts then stops the running kiosk.
+    # Clear that static request; logind's other VTs and serial-getty are independent.
+    systemd.targets.getty.wants = lib.mkForce [ ];
+
     systemd.services.tv-kiosk = {
       wantedBy = [ "graphical.target" ];
       before = [ "graphical.target" ];

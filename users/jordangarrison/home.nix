@@ -308,7 +308,8 @@ in
       agentPushNotifEnabled = true;
       inputNeededNotifEnabled = true;
       voiceEnabled = true;
-      remoteControlAtStartup = true;
+      # Remote Control is incompatible with Claude Code's Code Mode.
+      remoteControlAtStartup = false;
       skillListingBudgetFraction = 0.02;
       skipAutoPermissionPrompt = true;
       skipDangerousModePermissionPrompt = true;
@@ -444,6 +445,8 @@ in
 
   # Environment variables
   home.sessionVariables = {
+    # Keep Claude's mutable settings.json env (including credentials) unmanaged.
+    CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
     DEV_PATH = "$HOME/dev";
     EDITOR = "nvim";
   };
@@ -457,6 +460,9 @@ in
     instructionsFile = "${agentsLive}/AGENTS.md";
     cacheRetention = "long";
     settings = {
+      # Keep direct tools available even when no MCP servers are connected.
+      defaultTools = [ "+codemode" ];
+      codemode.mode = "on";
       defaultProvider = "openai-codex";
       defaultModel = "gpt-6.1-sol";
       # Keep model cycling scoped to these exact provider/model IDs. Activation
@@ -618,11 +624,10 @@ in
 
   # Claude Code, Cursor, OpenCode and Antigravity keep their MCP lists inside
   # files they also write at runtime (session state, settings), so they can't
-  # be store symlinks. Replace just the user-level server map on activation,
-  # which drops anything not declared above. Claude Code's per-project
+  # be store symlinks. Replace the user-level server map on activation and
+  # merge any client settings without replacing sibling keys. Claude Code's per-project
   # servers (`claude mcp add -s local`) are left alone for local dev
-  # servers such as tidewave. A missing or empty file is created holding only
-  # the server map; the agent fills in the rest on first run.
+  # servers such as tidewave. The agent fills in remaining settings on first run.
   home.activation.mcpClientSync = lib.mkIf config.programs.mcp.enable (
     let
       servers = config.programs.mcp.servers;
@@ -639,19 +644,20 @@ in
     in
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       mcpSet() {
-        local file="$1" key="$2" servers="$3"
+        local file="$1" key="$2" servers="$3" settings='{}'
+        if [[ $# -eq 4 ]]; then settings="$4"; fi
         if [[ -v DRY_RUN ]]; then
           echo "Would set .$key in $file"
         elif [[ ! -s "$file" ]]; then
           mkdir -p "$(dirname "$file")"
           (
             umask 077
-            ${pkgs.jq}/bin/jq -n --arg k "$key" --slurpfile s "$servers" '{($k): $s[0]}' > "$file"
+            ${pkgs.jq}/bin/jq -n --arg k "$key" --slurpfile s "$servers" --argjson settings "$settings" '$settings + {($k): $s[0]}' > "$file"
           )
         elif ${pkgs.jq}/bin/jq empty "$file" 2>/dev/null; then
           (
             umask 077
-            ${pkgs.jq}/bin/jq --arg k "$key" --slurpfile s "$servers" '.[$k] = $s[0]' "$file" \
+            ${pkgs.jq}/bin/jq --arg k "$key" --slurpfile s "$servers" --argjson settings "$settings" '. * $settings | .[$k] = $s[0]' "$file" \
               > "$file.hm-mcp"
           ) && mv "$file.hm-mcp" "$file"
         else
@@ -660,7 +666,7 @@ in
       }
       mcpSet "$HOME/.claude.json" mcpServers ${claude}
       mcpSet "$HOME/.cursor/mcp.json" mcpServers ${cursor}
-      mcpSet "$HOME/.config/opencode/opencode.json" mcp ${opencode}
+      mcpSet "$HOME/.config/opencode/opencode.json" mcp ${opencode} '{"experimental":{"full_codemode":true}}'
       mcpSet "$HOME/.gemini/config/mcp_config.json" mcpServers ${cursor}
     ''
   );

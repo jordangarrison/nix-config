@@ -15,7 +15,7 @@
 
   services.tvKiosk = {
     enable = true;
-    url = "http://endeavour:3000";
+    url = "https://hub.garrisonsbygrace.com";
     outputMode = "1920x1080@60Hz";
   };
 }

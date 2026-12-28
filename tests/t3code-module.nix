@@ -34,11 +34,18 @@ let
   otlpService = withOtlp.systemd.services.t3code;
   host = flake.nixosConfigurations.endeavour.config;
   jagpi = host.home-manager.users.jordangarrison.services.jagpi;
+  providers = host.home-manager.users.jordangarrison.programs.t3code.providers;
   proxy = host.services.nginx.virtualHosts."t3code.jordangarrison.dev";
   results = {
     # Host wiring only: the CI jagpi stub does not implement the launcher.
     jagpiAcpEnabled = jagpi.enable && jagpi.acp.enable;
     jagpiUsesExistingInstance = jagpi.instance == "default";
+    jagpiProvider = providers.jagpi.enable
+      && providers.jagpi.command == "/etc/profiles/per-user/jordangarrison/bin/jagpi-acp"
+      && providers.jagpi.args == [ ];
+    freehandProvider = providers.freehand.enable
+      && providers.freehand.command == "/etc/profiles/per-user/jordangarrison/bin/freehand"
+      && providers.freehand.args == [ "acp" ];
     disabledHasNoService = !(disabled.systemd.services ? t3code);
     runsAtBoot = builtins.elem "multi-user.target" service.wantedBy;
     nonRoot = service.serviceConfig.User == "developer";

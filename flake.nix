@@ -553,6 +553,7 @@
                 ./modules/home/tea
                 ./modules/home/yazi
                 ./hosts/endeavour/jagpi.nix
+                ./hosts/endeavour/t3-providers.nix
               ];
 
               # Configure tea CLI for Forgejo access

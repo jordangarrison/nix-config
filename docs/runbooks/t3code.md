@@ -58,6 +58,40 @@ Browser automation/streamed browser tabs are separate from the web console. Thei
 automatic Chrome download is not validated on NixOS by this configuration. Do not
 run the upstream apt-based browser setup or disable the browser sandbox as a workaround.
 
+## Register local ACP providers (manual)
+
+Home Manager installs `t3-provider-sync` for Jordan on endeavour only. The
+declarations in `hosts/endeavour/t3-providers.nix` follow the FreeHand and
+jagpi ACP enable flags. They contain public Nix store data, **never secrets**.
+No activation hook or timer contacts T3. T3 still owns its settings and logins.
+
+After an approved rollout, run as Jordan on endeavour with the server running:
+
+```bash
+t3-provider-sync --dry-run
+# Review the missing entries before creating them:
+t3-provider-sync --apply
+```
+
+Both modes use a temporary, two-minute CLI session for the local server.
+Dry-run requests only `orchestration:read`; apply adds `providers:manage`.
+The command revokes its own session on exit. It does not use desktop state,
+edit `settings.json`, or change defaults, project preferences or other providers.
+
+- Matching IDs, names and local commands are left alone. A disabled or
+  conflicting ID, duplicate command under another ID, or missing executable
+  for a new entry stops the whole plan. Review **Settings → Providers** in
+  the **endeavour server environment**. Resolve drift manually; removing a
+  declaration does not disable or delete anything.
+- Apply uses T3's create-only mutation, then checks the saved entry and
+  refreshes only that provider without requesting model discovery. A failed
+  check can leave a created entry. Run dry-run again and check provider
+  readiness in T3; unchanged entries do not get refreshed.
+- Run one sync at a time and avoid concurrent UI edits. Creates are not a
+  transaction across IDs. The client checks for T3 **0.1.17**; recheck the
+  RPC contract and offline tests in `packages/t3-provider-sync/` before
+  accepting another version. The package build runs these tests with fakes.
+
 ## jagpi ACP provider
 
 The host opts in with `services.jagpi.acp.enable = true` in
@@ -85,19 +119,15 @@ ensure the user runtime, user bus, or Herdr is available.
    or edits to profile symlinks.
 2. Build the focused check (`nix build .#checks.x86_64-linux.t3code-module`) and
    the host (`nh os build . --no-nom`). The focused check verifies host opt-in
-   and instance selection only; CI's stub does not prove launcher behavior.
+   and provider declarations only; CI's stub does not prove launcher behavior.
 3. With separate activation approval, follow build → test → switch, using
    `nh os test . --no-nom` then `nh os switch . --no-nom`. Neither activation nor
    restarting the existing daemon is authorized by this preparation. Coordinate
    any daemon restart needed to load the new ACP-capable version with its owner.
-4. After approved rollout, select the **endeavour server environment**, then
-   **Settings → Providers → Add provider → Show more → Local ACP command**.
-   Name it `jagpi (endeavour)` and use executable
-   `/etc/profiles/per-user/jordangarrison/bin/jagpi-acp`, with **no arguments**.
-   The launcher supplies the instance and ACP subcommand. Do not register a Mac
-   path, checkout path, `npm run`, shell expression, or temporary `result` path.
-   Provider registration is mutable T3 server state, not managed by this module;
-   these instructions do not register or change a provider automatically.
+4. After approved rollout, follow [the manual sync steps](#register-local-acp-providers-manual).
+   The `jagpi (endeavour)` entry uses
+   `/etc/profiles/per-user/jordangarrison/bin/jagpi-acp` with **no arguments**.
+   The launcher supplies the instance and ACP subcommand.
 
 Use a new T3 thread with this provider. Its **jagpi configured model** comes from
 jagpi/Pi on endeavour; credentials, model tiers, and plugins are not imported

@@ -106,18 +106,18 @@ in
           export HOME=$TMPDIR
           pup skills install codex --type=skill --dir $out --no-agent
         '';
-        # herdr-app prints its skill with --skill, without frontmatter.
-        # herdr-core (hc) stays outside Nix by exception (ADR 007);
-        # see skills/herdr-core.
-        herdrAppPkg = import ../../modules/home/herdr-app/package.nix { inherit pkgs; };
+        # --skill prints src/SKILL.md verbatim (upstream tests/skill.rs).
+        # Use the llm-agents source without building the app. The signed
+        # macOS bundle starts at the same version but has no source tree.
+        herdrAppPkg = pkgs.llm-agents.herdr-app;
         herdrAppSkill = pkgs.runCommand "herdr-app-skill-${herdrAppPkg.version}" { } ''
-          export HOME=$TMPDIR
+          test -s ${herdrAppPkg.src}/src/SKILL.md
           mkdir -p $out/herdr-app
           {
             printf '%s\n' '---' 'name: herdr-app' \
               'description: "Drive the Herdr desktop app window (spaces, tabs, panes, layouts, mods) with herdr-app. Use when HC_TERMINAL_ID is set and the user asks to show, arrange, or open something in the Herdr window. For starting, messaging, or waiting on agents and programs, use herdr-core (hc). Not the older herdr TUI."' \
               '---' ""
-            ${lib.getExe herdrAppPkg} --skill
+            cat ${herdrAppPkg.src}/src/SKILL.md
           } > $out/herdr-app/SKILL.md
         '';
       in

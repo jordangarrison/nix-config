@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "alchemy-nix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798404171,
+        "narHash": "sha256-3KnqorZpk5mmMsaiqJt/GjJvURiGW46Dc2hkI+l3aKQ=",
+        "owner": "jordangarrison",
+        "repo": "alchemy-nix",
+        "rev": "d1eb130650e53bce495c99c17e1e72cd034b3528",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jordangarrison",
+        "repo": "alchemy-nix",
+        "type": "github"
+      }
+    },
     "anthropic-skills": {
       "flake": false,
       "locked": {
@@ -1434,6 +1454,7 @@
     },
     "root": {
       "inputs": {
+        "alchemy-nix": "alchemy-nix",
         "anthropic-skills": "anthropic-skills",
         "archify": "archify",
         "ash-kindle": "ash-kindle",

@@ -6,6 +6,10 @@
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
     nixos-hardware.url = "github:nixos/nixos-hardware";
+    alchemy-nix = {
+      url = "github:jordangarrison/alchemy-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     deploy-rs = {
       url = "github:serokell/deploy-rs";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -465,6 +469,7 @@
             ./users/jane/nixos.nix
             ./users/isla/nixos.nix
             ./hosts/endeavour/configuration.nix
+            inputs.alchemy-nix.nixosModules.default
             ./modules/nixos/deploy-target.nix
             nixos-hardware.nixosModules.msi-b550-a-pro
             nixos-hardware.nixosModules.common-gpu-amd

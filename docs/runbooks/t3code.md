@@ -58,99 +58,20 @@ Browser automation/streamed browser tabs are separate from the web console. Thei
 automatic Chrome download is not validated on NixOS by this configuration. Do not
 run the upstream apt-based browser setup or disable the browser sandbox as a workaround.
 
-## Register local ACP providers (manual)
+## Local ACP providers
 
-Home Manager installs `t3-provider-sync` for Jordan on endeavour only. The
-declarations in `hosts/endeavour/t3-providers.nix` follow the FreeHand and
-jagpi ACP enable flags. They contain public Nix store data, **never secrets**.
-No activation hook or timer contacts T3. T3 still owns its settings and logins.
+Endeavour does not register FreeHand or jagpi as T3 providers. FreeHand remains
+a standalone CLI. The jagpi daemon can start workers in T3 without exposing
+itself as a provider. It does not need the ACP launcher or the ACP MCP bridge.
 
-After an approved rollout, run as Jordan on endeavour with the server running:
+Home Manager installs `t3-provider-sync` only when at least one entry in
+`programs.t3code.providers` is enabled. The helper is manual and create-only:
+review `t3-provider-sync --dry-run` before using `t3-provider-sync --apply`.
+Removing a declaration does not remove a live entry. Remove it separately in
+**Settings → Providers** on the corresponding T3 server.
 
-```bash
-t3-provider-sync --dry-run
-# Review the missing entries before creating them:
-t3-provider-sync --apply
-```
-
-Both modes use a temporary, two-minute CLI session for the local server.
-Dry-run requests only `orchestration:read`; apply adds `providers:manage`.
-The command revokes its own session on exit. It does not use desktop state,
-edit `settings.json`, or change defaults, project preferences or other providers.
-
-- Matching IDs, names and local commands are left alone. A disabled or
-  conflicting ID, duplicate command under another ID, or missing executable
-  for a new entry stops the whole plan. Review **Settings → Providers** in
-  the **endeavour server environment**. Resolve drift manually; removing a
-  declaration does not disable or delete anything.
-- Apply uses T3's create-only mutation, then checks the saved entry and
-  refreshes only that provider without requesting model discovery. A failed
-  check can leave a created entry. Run dry-run again and check provider
-  readiness in T3; unchanged entries do not get refreshed.
-- Run one sync at a time and avoid concurrent UI edits. Creates are not a
-  transaction across IDs. The client checks for T3 **0.1.17**; recheck the
-  RPC contract and offline tests in `packages/t3-provider-sync/` before
-  accepting another version. The package build runs these tests with fakes.
-
-## jagpi ACP provider
-
-The host opts in with `services.jagpi.acp.enable = true` in
-`hosts/endeavour/jagpi.nix`. The jagpi input includes
-[jagpi PR #80](https://github.com/jordangarrison/jagpi/pull/80), which adds the
-Home Manager option and `jagpi-acp` launcher. The launcher uses the same
-`services.jagpi.package` and `instance`, sets the user runtime directory and
-user bus environment, and connects to the existing `jagpi-default.service`
-user unit through its managed config. No second daemon, config, or nix-config
-wrapper is needed.
-
-T3 is a system service running as Jordan; jagpi is a systemd **user** service.
-T3's environment does not supply `XDG_RUNTIME_DIR` or
-`DBUS_SESSION_BUS_ADDRESS`. On endeavour, the launcher must reach
-`/run/user/1000/jagpi/default.sock` and the user bus, rather than falling back to
-`/tmp/jagpi-1000/default.sock`. This belongs in the upstream launcher, not in the
-shared T3 system module. Do not change linger or service lifetime: jagpi still
-starts at login and stops with the last session. T3 starting at boot does not
-ensure the user runtime, user bus, or Herdr is available.
-
-### Validate, activate, then register
-
-1. For subsequent upgrades, run `nix flake update jagpi` and inspect `flake.lock`. Do not pin a local checkout
-   or an unpublished revision. jagpi upgrades are Nix-managed, not npm installs
-   or edits to profile symlinks.
-2. Build the focused check (`nix build .#checks.x86_64-linux.t3code-module`) and
-   the host (`nh os build . --no-nom`). The focused check verifies host opt-in
-   and provider declarations only; CI's stub does not prove launcher behavior.
-3. With separate activation approval, follow build → test → switch, using
-   `nh os test . --no-nom` then `nh os switch . --no-nom`. Neither activation nor
-   restarting the existing daemon is authorized by this preparation. Coordinate
-   any daemon restart needed to load the new ACP-capable version with its owner.
-4. After approved rollout, follow [the manual sync steps](#register-local-acp-providers-manual).
-   The `jagpi (endeavour)` entry uses
-   `/etc/profiles/per-user/jordangarrison/bin/jagpi-acp` with **no arguments**.
-   The launcher supplies the instance and ACP subcommand.
-
-Use a new T3 thread with this provider. Its **jagpi configured model** comes from
-jagpi/Pi on endeavour; credentials, model tiers, and plugins are not imported
-from the displaying client or T3 provider settings.
-
-### Trust and lifecycle limits
-
-- **Trusted local owner, full access only.** T3 approval/plan modes do not gate
-  jagpi tools. Do not offer this provider to untrusted clients.
-- Each new ACP session gets a separate durable jagpi thread, not the owner's
-  main conversation. It still inherits context and shares project/bot memory;
-  this is not isolation from the default daemon's authority or state.
-- Loading a saved session reconnects to that thread. Disconnecting or closing
-  T3 does not stop the daemon; explicit cancellation stops the conversation's
-  current run and queued inputs. Avoid simultaneous clients driving one thread.
-- Client-injected MCP servers are ignored with a stderr warning. The daemon's
-  MCP configuration remains in use; Herdr dispatch does not move to T3.
-- A daemon disconnect fails the active request. Reconnect/load before deciding
-  to resend: accepted work may still be running. T3 file rollback does not undo
-  jagpi's transcript, memory, or external actions.
-- Text and top-level tool streaming are supported; background activity is not
-  pushed while no prompt is active. Consult upstream `docs/acp.md` for limits
-  and a post-rollout streaming, cancellation, and reconnect smoke test.
+The helper uses the internal T3 0.1.17 settings API. Check the RPC contract and
+the offline tests in `packages/t3-provider-sync/` before changing its version gate.
 
 ## Sources
 

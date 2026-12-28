@@ -1,4 +1,4 @@
-{ inputs, pkgs, ... }:
+{ pkgs, ... }:
 
 let
   host = "hub.garrisonsbygrace.com";
@@ -8,13 +8,13 @@ let
   environmentFile = "${secretsDir}/hub.env";
 in
 {
-  services.garage-hub = {
-    enable = true;
-    package = inputs.garage.packages.${pkgs.stdenv.hostPlatform.system}.hub;
-    host = listenAddress;
-    inherit port environmentFile;
-    demoMode = false;
-    openFirewall = false;
+  # Keep the existing database and credential ownership across release changes.
+  users.groups.garage-hub = { };
+  users.users.garage-hub = {
+    isSystemUser = true;
+    group = "garage-hub";
+    home = "/var/lib/garage-hub";
+    createHome = false;
   };
 
   # Generate the encryption key once. Add OAuth credentials to hub.env
@@ -45,8 +45,19 @@ in
     '';
   };
 
-  systemd.services.garage-hub = {
-    wants = [ "garage-hub-secrets.service" ];
+  # Alchemy owns ExecStart and boot restoration. Only production may use this state.
+  systemd.services."alchemy@hub-prod" = {
+    overrideStrategy = "asDropin";
+    serviceConfig = {
+      DynamicUser = false;
+      User = "garage-hub";
+      Group = "garage-hub";
+      StateDirectory = [ "" "garage-hub" ];
+      EnvironmentFile = environmentFile;
+      ProtectHome = true;
+      UMask = "0077";
+    };
+    requires = [ "garage-hub-secrets.service" ];
     after = [ "garage-hub-secrets.service" ];
   };
 

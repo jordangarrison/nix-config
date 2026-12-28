@@ -293,6 +293,10 @@
         };
       };
 
+      packages.x86_64-linux.garage-hub = import ./packages/garage-hub {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        hub = garage.packages.x86_64-linux.hub;
+      };
       packages.x86_64-linux.deploy-rs = deploy-rs.packages.x86_64-linux.default;
       packages.x86_64-linux.deploy-always-on =
         let
@@ -477,7 +481,6 @@
             ./modules/home/defaults.nix
             tic-tac-toe-4-in-a-row.nixosModules.default
             bingo.nixosModules.default
-            garage.nixosModules.hub
             lakeline-cg.nixosModules.default
             isp-snitch.nixosModules.default
             (

@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798404171,
-        "narHash": "sha256-3KnqorZpk5mmMsaiqJt/GjJvURiGW46Dc2hkI+l3aKQ=",
+        "lastModified": 1798477920,
+        "narHash": "sha256-Mr4drWyG+2X3Imrp80c5SuUATA5fXpgjw3qGTFyTeOM=",
         "owner": "jordangarrison",
         "repo": "alchemy-nix",
-        "rev": "d1eb130650e53bce495c99c17e1e72cd034b3528",
+        "rev": "b4b1e0307c1504b7292aff9a880785e0706123a0",
         "type": "github"
       },
       "original": {

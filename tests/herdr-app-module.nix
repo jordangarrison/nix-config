@@ -4,22 +4,17 @@ let
   inherit (flake.inputs.nixpkgs) lib;
   pkgs = import flake.inputs.nixpkgs {
     system = "x86_64-linux";
-    overlays = [ (final: prev: { llm-agents.herdr-app = prev.hello; }) ];
+    config.allowUnfree = true;
+    overlays = [
+      flake.overlays.default
+      (final: prev: { llm-agents = prev.llm-agents // { herdr-app = prev.hello; }; })
+    ];
   };
-  mkHome = enabled: daemonHere: (flake.inputs.home-manager.lib.homeManagerConfiguration {
+  mkHome = feature: daemonHere: (flake.inputs.home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
-    extraSpecialArgs = {
-      inputs.herdr-t3 = flake.inputs.herdr-t3;
-      inputs.herdr-space-folders = flake.inputs.herdr-space-folders;
-      inputs.herdr-issues = flake.inputs.herdr-issues;
-      inputs.herdr-vitals = flake.inputs.herdr-vitals;
-      inputs.herdr-linear = flake.inputs.herdr-linear;
-      inputs.herdr-revive = flake.inputs.herdr-revive;
-      inputs.jagpi = flake.inputs.jagpi;
-      userApps.herdr-app.enable = enabled;
-    };
     modules = [
-      ../modules/home/herdr-app
+      feature.home
+      feature.homeLinux
       {
         home.username = "developer";
         home.homeDirectory = "/home/developer";
@@ -27,16 +22,19 @@ let
       }
       # Stands in for jagpi's module: the host that runs the daemon.
       {
-        options.services.jagpi.enable = lib.mkEnableOption "the jagpi daemon";
+        options.services.jagpi = {
+          enable = lib.mkEnableOption "the jagpi daemon";
+          instance = lib.mkOption { type = lib.types.str; default = "default"; };
+        };
         config.services.jagpi.enable = daemonHere;
       }
     ];
   }).config;
   # A host without the jagpi daemon (its board reads endeavour's), the host
-  # that runs it, and Herdr app off.
-  enabled = mkHome true false;
-  daemonHost = mkHome true true;
-  disabled = mkHome false false;
+  # that runs it, and a host with the agents but without Herdr.
+  enabled = mkHome flake.features.herdr false;
+  daemonHost = mkHome flake.features.herdr true;
+  disabled = mkHome flake.features.agents false;
   # The props for each matching mod in a layout (including stack headers).
   modProps =
     mod: value:

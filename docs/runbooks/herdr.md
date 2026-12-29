@@ -5,9 +5,9 @@ Agents should first follow the invariants in the root `AGENTS.md`.
 
 ## Declarative ownership
 
-Herdr is managed by `programs.herdr` in `modules/home/herdr/`, gated by
-`userApps.herdr.enable`. `~/.config/herdr/config.toml` is a read-only Nix
-symlink. Change settings in `users/jordangarrison/home.nix` and rebuild rather
+Herdr is managed by the `herdr` feature in `features/agents/herdr.nix`.
+`~/.config/herdr/config.toml` is a read-only Nix symlink. Change settings in
+`features/agents/herdr.nix` and rebuild rather
 than editing the symlink or changing settings in the Herdr UI.
 
 `pane_history` and `resume_agents_on_restore` are enabled. Runtime state is
@@ -16,8 +16,8 @@ unmanaged and lives in `~/.config/herdr/session.json` and
 
 ## Desktop app
 
-Endeavour and Opportunity enable `users.jordangarrison.apps.herdr-app`;
-flomac enables `userApps.herdr-app` in its Home Manager arguments. On Linux
+The desktop app comes with the `herdr` feature. Endeavour, Opportunity, and
+flomac have it, through `agent-desktop`. On Linux
 the app is `pkgs.llm-agents.herdr-app` from the regular `llm-agents` input,
 like the TUI. On macOS that build has no `Herdr.app` bundle, so
 `packages/herdr-app-bin` installs the signed release bundle, starting at the
@@ -25,10 +25,10 @@ like the TUI. On macOS that build has no `Herdr.app` bundle, so
 versions on different machines need not match. When an `llm-agents` update
 changes the version, the flomac build fails until you add the new release
 hash to that package. Home Manager copies macOS apps instead of linking them
-(`users/jordangarrison/home-darwin.nix`), so Spotlight finds them.
+(`features/desktop/mac-desktop.nix`), so Spotlight finds them.
 
 The desktop package and personal configuration are managed together in
-`modules/home/herdr-app/`, gated by `userApps.herdr-app.enable`. Nix owns:
+`features/agents/herdr-app/`. Nix owns:
 
 - `~/.config/herdr-app/keys.json`: default app shortcuts plus the TUI's
   Alt+H/J/K/L pane focus, Alt+Shift+J/K space navigation (replacing pane
@@ -94,11 +94,11 @@ the agent that the terminal lost, in the same pane, from its saved session.
   terminal: resume an *Interrupted* agent (one that died while its shell
   lived), retry a failed resume, fork a session, or turn automatic resume off
   for one terminal.
-- **Ownership:** `modules/home/herdr-app/` copies `mods/revive`, links the pi
+- **Ownership:** `features/agents/herdr-app/` copies `mods/revive`, links the pi
   extension to that copy, and sources the zsh block generated from the pinned
   source. An activation step runs `revive.mjs install` with every part off
   except the Claude Code hooks: declaring the hooks in
-  `programs.claude-code.settings` would replace the other tools' hook arrays.
+  `features/agents/claude-code.nix` would replace the other tools' hook arrays.
   Do not run `revive.mjs install` by hand; it would try to write the
   read-only `.zshrc`.
 - **Not recorded:** an agent started before the extension or hooks existed.
@@ -113,7 +113,7 @@ the agent that the terminal lost, in the same pane, from its saved session.
 ### Agent names
 
 The T3 sidebar, Inbox and tabs name an agent by the `pi.session` label on its
-terminal, then by its tab. `modules/home/pi/extensions/herdr-thread-name.ts`
+terminal, then by its tab. `features/agents/pi/extensions/herdr-thread-name.ts`
 copies pi's session name into that label. While a session has no name, its
 `name_session` tool asks the agent to name the work. It renames the agent's
 tab too when Herdr still calls the tab by its number and the agent is alone in
@@ -170,7 +170,7 @@ or restart the existing TUI server for this app.
 
 Session restoration requires current per-agent Herdr hooks. These hooks live in
 mutable agent dotfiles and can drift after a Herdr update. The
-`programs.herdr.integrations` option reinstalls the configured integrations on
+`integrations` list in `features/agents/herdr.nix` reinstalls the configured integrations on
 every activation.
 
 Two caveats:

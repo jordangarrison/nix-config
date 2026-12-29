@@ -1,3 +1,5 @@
 {
-  features.codiff.home.userApps.codiff.enable = true;
+  features.codiff.homeLinux = { pkgs, ... }: {
+    home.packages = [ pkgs.codiff ];
+  };
 }

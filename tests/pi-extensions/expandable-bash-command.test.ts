@@ -1,4 +1,4 @@
-// Regression tests for modules/home/pi/extensions/expandable-bash-command.ts.
+// Regression tests for features/agents/pi/extensions/expandable-bash-command.ts.
 // Run with `nix build .#checks.x86_64-linux.pi-extensions`.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";

@@ -1,3 +1,5 @@
 {
-  features.plannotator.home.userApps.plannotator.enable = true;
+  features.plannotator.home = { pkgs, ... }: {
+    home.packages = [ pkgs.plannotator ];
+  };
 }

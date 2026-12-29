@@ -2,7 +2,7 @@
   "name": "nix-config-pi-extension-tests",
   "private": true,
   "type": "module",
-  "description": "Test dependencies for modules/home/pi/extensions; run through the pi-extensions flake check.",
+  "description": "Test dependencies for features/agents/pi/extensions; run through the pi-extensions flake check.",
   "devDependencies": {
     "@earendil-works/pi-tui": "1.3.0"
   }

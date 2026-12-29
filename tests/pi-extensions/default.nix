@@ -1,5 +1,5 @@
 # Runs the regression tests for the owned pi extensions in
-# modules/home/pi/extensions/ against the real @earendil-works/pi-tui that
+# features/agents/pi/extensions/ against the real @earendil-works/pi-tui that
 # matches the installed pi. The pi-coding-agent and typebox values they import
 # come from ./stubs, because the real packages are compiled into the pi binary.
 #
@@ -32,11 +32,11 @@ runCommand "pi-extension-tests"
   }
   ''
     mkdir -p work/extensions work/tests work/node_modules/@earendil-works
-    cp ${../../modules/home/pi/extensions/compact-until.ts} work/extensions/compact-until.ts
+    cp ${../../features/agents/pi/extensions/compact-until.ts} work/extensions/compact-until.ts
     cp ${./compact-until.test.ts} work/tests/compact-until.test.ts
-    cp ${../../modules/home/pi/extensions/expandable-bash-command.ts} work/extensions/expandable-bash-command.ts
+    cp ${../../features/agents/pi/extensions/expandable-bash-command.ts} work/extensions/expandable-bash-command.ts
     cp ${./expandable-bash-command.test.ts} work/tests/expandable-bash-command.test.ts
-    cp ${../../modules/home/pi/extensions/herdr-thread-name.ts} work/extensions/herdr-thread-name.ts
+    cp ${../../features/agents/pi/extensions/herdr-thread-name.ts} work/extensions/herdr-thread-name.ts
     cp ${./herdr-thread-name.test.ts} work/tests/herdr-thread-name.test.ts
     cp -r ${nodeModules}/node_modules/. work/node_modules/
     chmod -R u+w work/node_modules

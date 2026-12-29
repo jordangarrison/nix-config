@@ -2,11 +2,11 @@
   features.cloudflare-otel.nixos = { pkgs, ... }:
     let
       receiver = "127.0.0.1:4321";
-      ingress = pkgs.buildGoModule {
+      ingress = pkgs.rustPlatform.buildRustPackage {
         pname = "cloudflare-otel";
-        version = "1";
+        version = "1.0.0";
         src = ./.;
-        vendorHash = null;
+        cargoLock.lockFile = ./Cargo.lock;
       };
     in
     {

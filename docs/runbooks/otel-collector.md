@@ -246,7 +246,8 @@ a burst of twenty. The separate trace receiver on loopback port 4321 uses
 the existing Maple protobuf exporter.
 
 The ingress sets `service.name=cube-coach`. It keeps the normalized routes
-and response codes of `cube.api` spans. Update the route list in the Go
+and response codes of `cube.api` spans. A batch can contain up to 5,000 spans
+and the filtered JSON is capped at 2 MiB. Update the route list in the Rust
 handler when adding new Cube endpoints. Platform spans use the fixed name
 `cloudflare.worker`. Events, links and free-form metadata are discarded.
 

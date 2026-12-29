@@ -1,8 +1,5 @@
 {
-  features.freerdp = {
-    nixos = {
-      imports = [ ../../modules/nixos/freerdp.nix ];
-      services.freerdp.enable = true;
-    };
+  features.freerdp.nixos = { pkgs, ... }: {
+    environment.systemPackages = [ pkgs.freerdp ];
   };
 }

@@ -28,7 +28,6 @@
       users.users."jordan.garrison".home = "/Users/jordan.garrison";
 
       services.hostTelemetry = {
-        enable = true;
         hostName = "H952L3DPHH";
         t3code.enable = true;
       };
@@ -37,7 +36,7 @@
       # does nothing here. Its nix.conf includes nix.custom.conf, which we own.
       # The numtide cache has prebuilt llm-agents packages; without it this Mac
       # compiles codex and friends from source on every llm-agents update. Same
-      # cache and key as modules/nixos/common.nix.
+      # cache and key as features/system/base/nix.nix.
       environment.etc."nix/nix.custom.conf" = {
         text = ''
           extra-substituters = https://cache.numtide.com

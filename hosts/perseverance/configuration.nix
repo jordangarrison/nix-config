@@ -5,10 +5,6 @@
       raspberry-pi deploy-target host-telemetry
     ];
 
-    module = { ... }: {
-      networking.hostName = "perseverance";
-
-      services.hostTelemetry.enable = true;
-    };
+    module.networking.hostName = "perseverance";
   };
 }

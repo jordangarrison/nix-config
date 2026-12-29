@@ -75,7 +75,7 @@ the offline tests in `packages/t3-provider-sync/` before changing its version ga
 
 ## Sources
 
-- `modules/nixos/t3code.nix`: service and private state directory.
-- `hosts/endeavour/configuration.nix`: enablement, TLS and network policy.
+- `features/services/t3code-server/service.nix`: service and private state directory.
+- `features/services/t3code-server/nginx.nix`: TLS and network policy.
 - `tests/t3code-module.nix`: evaluation checks (`nix build .#checks.x86_64-linux.t3code-module`).
 - [Upstream remote access](https://github.com/pingdotgg/t3code/blob/v0.1.5/docs/user/remote-access.md).

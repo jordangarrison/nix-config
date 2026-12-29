@@ -59,41 +59,32 @@ nh home switch .#<config> --no-nom
 ## Directory Structure
 
 ```
-├── flake.nix                 # Central flake configuration
-├── hosts/                    # Host-specific configurations
+├── flake.nix                 # Inputs only
+├── flake/                    # Plumbing: features and hosts options, overlays, deploy, checks
+├── features/                 # What a machine can do; files import themselves
+│   ├── system/               # Base system, telemetry, virtualization, Raspberry Pi
+│   ├── desktop/              # GNOME, Niri, tablet mode, fonts, audio, dictation
+│   ├── shell/                # Zsh, Git, editors, command-line tools
+│   ├── agents/               # Coding agents, skills, MCP, Herdr
+│   ├── apps/                 # Desktop and work apps
+│   ├── services/             # Self-hosted services (the `homelab` feature)
+│   ├── users/                # Accounts
+│   └── bundles.nix           # Features that machines usually take together
+├── hosts/                    # Each machine: its feature list and hardware
 │   ├── endeavour/            # Desktop workstation + home server (NixOS)
 │   ├── opportunity/          # Framework 12 laptop with tablet mode (NixOS)
 │   ├── voyager/              # MacBook Pro (NixOS)
 │   ├── discovery/            # AMD system (NixOS)
-│   └── flomac/               # Work MacBook (nix-darwin)
-├── modules/
-│   ├── nixos/                # Shared NixOS modules (25 modules)
-│   │   ├── common.nix        # Base system configuration
-│   │   ├── gnome-desktop.nix # GNOME desktop environment
-│   │   ├── niri-desktop.nix  # Niri scrollable compositor
-│   │   ├── tablet-mode.nix   # Tablet mode (hardware sensors)
-│   │   ├── development.nix   # Docker, Emacs, dev tools
-│   │   ├── forgejo.nix       # Self-hosted Git server
-│   │   ├── jellyfin.nix      # Media server
-│   │   ├── nginx.nix         # Reverse proxy
-│   │   └── ...               # Inspect modules/nixos/ for the current set
-│   ├── home/                 # Home Manager modules (16 modules)
-│   │   ├── niri/             # Niri user configuration
-│   │   ├── tablet-mode/      # Tablet gestures and OSK
-│   │   ├── tea/              # Forgejo CLI
-│   │   ├── zed-editor/       # Zed IDE
-│   │   ├── ghostty/          # Ghostty terminal
-│   │   └── ...               # Inspect modules/home/ for the current set
-│   └── *-overlay.nix         # Package overlays (9 modules)
+│   ├── curiosity/, perseverance/, spirit/ # Raspberry Pis (NixOS)
+│   ├── flomac/               # Work MacBook (nix-darwin)
+│   └── normandy/             # WSL/Ubuntu (Home Manager)
 ├── packages/                 # Custom package definitions (10 packages)
-├── users/                    # User configurations
-│   ├── jordangarrison/       # Primary user
-│   │   ├── configs/          # Application configs
-│   │   ├── tools/            # Doom Emacs, nvf, scripts
-│   │   └── wallpapers/       # Wallpaper collection
-│   └── mikayla/, jane/, isla/ # Family member configurations
+├── users/jordangarrison/     # Content linked from the live checkout
+│   ├── agents/, skills/      # Agent instructions and skills
+│   ├── configs/, tools/      # Application configs, Doom Emacs, scripts
+│   └── wallpapers/           # Wallpaper collection
 ├── lib/                      # Nix helper functions
-├── docs/                     # Documentation
+├── docs/                     # Documentation; start with architecture.md
 │   ├── adr/                  # Architecture Decision Records
 │   ├── plans/                # Implementation plans
 │   └── lessons-learned/      # Post-implementation learnings

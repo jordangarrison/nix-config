@@ -7,7 +7,7 @@
       agent-desktop flosports aikido floai azure-cli namespace
       trilium-desktop hex
       # Off for now: back on Stage Manager + Rectangle. Add `omniwm` to try
-      # it; see modules/home/omniwm/README.md.
+      # it; see features/desktop/omniwm/README.md.
     ];
 
     module = { pkgs, ... }: 

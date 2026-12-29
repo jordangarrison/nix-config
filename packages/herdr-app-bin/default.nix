@@ -3,7 +3,7 @@
 # bin/herdr-app: no Herdr.app bundle, so the app is missing from
 # ~/Applications. Remove this package once llm-agents ships a bundle.
 #
-# `version` comes from llm-agents (see modules/home/herdr-app/package.nix),
+# `version` comes from llm-agents (see features/agents/herdr-app/),
 # so a switch installs the same release that Linux runs. After that, the
 # bundle updates itself (Home Manager copies apps, so the copy is writable);
 # the next switch puts the llm-agents version back. App versions on different

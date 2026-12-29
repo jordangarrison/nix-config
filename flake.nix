@@ -178,7 +178,7 @@
     };
 
     # Agent skill sources (plain SKILL.md trees, consumed by
-    # programs.agent-skills.external in users/jordangarrison/home.nix).
+    # programs.agent-skills.external in features/agents/).
     # Skills for CLIs we package come from the package itself instead, so
     # skill and CLI versions stay in step.
     anthropic-skills = {

@@ -1,7 +1,7 @@
-# ACP adapter binaries (claude, codex, pi) for editors that drive agents.
 {
-  features.agents.home = {
-    imports = [ ../../modules/home/acp-adapters ];
-    programs.acp-adapters.enable = true;
+  # ACP adapters, for editors such as Emacs that drive agents. The
+  # agent-shell config in tools/doom.d/config.org starts them by name.
+  features.agents.home = { pkgs, ... }: {
+    home.packages = with pkgs.llm-agents; [ claude-agent-acp codex-acp pi-acp ];
   };
 }

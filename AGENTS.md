@@ -69,15 +69,19 @@ versions.
 
 ## Repository map
 
-`flake.nix` is the composition root. It defines NixOS, nix-darwin, and standalone
-Home Manager outputs and wires overlays, hosts, users, and external flakes.
+Read [`docs/architecture.md`](docs/architecture.md) before you add or move
+configuration. In short: every `.nix` file below `flake/`, `features/`, and
+`hosts/` is a flake-parts module that imports itself. A feature is one
+capability on every platform. A host is a list of features.
 
-- `hosts/<name>/` — host-specific and hardware configuration.
-- `users/<name>/` — account definitions and Home Manager configuration.
-- `modules/nixos/` — shared NixOS modules, including infrastructure services.
-- `modules/home/` — shared Home Manager modules.
-- `modules/*-overlay.nix` — overlays for stable/master packages, editor
-  extensions, LLM tooling, and custom packages.
+- `flake.nix` — inputs only.
+- `flake/` — plumbing: the `features` and `hosts` options, overlays, deploy
+  nodes, checks, and package outputs.
+- `features/{system,desktop,shell,agents,apps,services,users}/` — capabilities.
+  The directory is only a name. `features/bundles.nix` groups them.
+- `hosts/<name>/` — a machine's feature list, hardware, and machine facts.
+- `users/jordangarrison/` — content linked from the live checkout: Doom,
+  skills, agent instructions, wallpapers. Do not move it.
 - `packages/` — locally packaged scripts and utilities.
 - `lib/` — shared Nix helpers such as `mkScript.nix`.
 - `docs/adr/`, `docs/plans/`, `docs/lessons-learned/`, `docs/runbooks/` —
@@ -105,15 +109,15 @@ module, package, service, or input inventory.
 
 ### Add packages
 
-System-wide packages generally belong in the relevant host or NixOS module.
-Jordan's user packages generally belong in `users/jordangarrison/home.nix`.
-Local shell-script packages should use `lib/mkScript.nix` and be exposed through
-the appropriate overlay.
+Put a package in the feature that needs it, in the slot for its platform
+(`nixos`, `darwin`, `home`, `homeLinux`, `homeDarwin`). A host-only package goes
+in that host's file. Shell-script packages use `lib/mkScript.nix` and
+`flake/local-packages.nix`.
 
 Before adding a package:
 
 1. Confirm its nixpkgs attribute and versions with the Nix MCP.
-2. Choose system, user, or host scope deliberately.
+2. Choose the feature and slot deliberately.
 3. Avoid adding another overlay when an existing one has the correct ownership.
 4. Build the affected output.
 
@@ -138,7 +142,7 @@ each machine keeps the release it first installed until
 (`git:...@<sha>`) only to take an unreleased fix; its comment must name the
 fix and when to switch back to the npm release.
 
-Extensions Jordan owns belong in `modules/home/pi/extensions/` in this repo.
+Extensions Jordan owns belong in `features/agents/pi/extensions/` in this repo.
 
 ### Update flake inputs
 
@@ -173,17 +177,18 @@ Read the focused guidance before changing the corresponding subsystem:
 
 | Area | Authoritative guidance |
 | --- | --- |
+| Any feature, host, or file layout | `docs/architecture.md` |
 | Voyager power, lid, or `/data` behavior | `hosts/voyager/configuration.nix` |
-| Niri | `modules/home/niri/CLAUDE.md` |
-| OmniWM (macOS tiling) | `modules/home/omniwm/README.md` |
-| Tablet mode, gestures, rotation, or OSK | `modules/home/tablet-mode/README.md` |
+| Niri | `features/desktop/niri/CLAUDE.md` |
+| OmniWM (macOS tiling) | `features/desktop/omniwm/README.md` |
+| Tablet mode, gestures, rotation, or OSK | `features/desktop/tablet-mode/README.md` |
 | Hyprland or monitor configuration | `users/jordangarrison/configs/hypr/CLAUDE.md` |
 | Noctalia | `users/jordangarrison/configs/noctalia/README.md` |
 | Doom Emacs | `users/jordangarrison/tools/doom.d/AGENTS.md` |
 | nvf/Neovim | `users/jordangarrison/tools/nvim/README.md` |
 | Deployment, deploy-rs, or `nh` test/switch (including from T3 Code or jagpi) | `docs/runbooks/deploy.md` |
 | Adding a host, Maple, or OTel telemetry | `docs/runbooks/otel-collector.md`, `docs/runbooks/maple.md` |
-| Herdr persistence, updates, recovery, or agent resume | `docs/runbooks/herdr.md`, `modules/home/herdr/` and `modules/home/herdr-app/` |
+| Herdr persistence, updates, recovery, or agent resume | `docs/runbooks/herdr.md`, `features/agents/herdr.nix` and `features/agents/herdr-app/` |
 | Agent configuration and routing | `users/jordangarrison/agents/AGENTS.md` |
 | Skills | `users/jordangarrison/skills/CLAUDE.md` |
 
@@ -193,8 +198,8 @@ local documentation only when the behavior is non-obvious or safety-critical.
 
 ## Infrastructure services
 
-Services hosted on `endeavour` are defined in `modules/nixos/` and composed in
-the host configuration. Inspect the relevant module rather than using a copied
+Services hosted on `endeavour` are in `features/services/`, grouped by the
+`homelab` feature. Inspect the relevant module rather than using a copied
 service catalog. Common operational checks are:
 
 ```bash
@@ -206,10 +211,9 @@ Ask before restarting a service or applying a system configuration.
 
 ## Herdr invariants
 
-Herdr is managed by `programs.herdr` in `modules/home/herdr/`, gated by
-`userApps.herdr.enable`. Its `config.toml` is a read-only Nix symlink: change
-`users/jordangarrison/home.nix` and rebuild instead of editing it through the UI.
-Mutable runtime state remains under `~/.config/herdr/`.
+Herdr is the `herdr` feature (`features/agents/herdr.nix`). Its `config.toml` is a
+read-only Nix symlink: change that file and rebuild instead of editing it
+through the UI. Mutable runtime state remains under `~/.config/herdr/`.
 
 On Nix, do not use `herdr update --handoff`; its downloader cannot write to the
 Nix store. Update the `llm-agents` input, rebuild with the normal guarded flow,

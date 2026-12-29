@@ -1,35 +1,19 @@
-# Noctalia: bar, launcher, notifications, lock screen, clipboard picker.
+# Noctalia: bar, launcher, notifications, lock screen, clipboard history.
+# See docs/adr/009-migrate-noctalia-to-v5.md.
 { inputs, ... }: {
-  features.niri.homeLinux = { config, pkgs, ... }:
-    let
-      link = path: config.lib.file.mkOutOfStoreSymlink
-        "${config.home.homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/configs/noctalia/${path}";
-    in
-    {
-      # Upstream noctalia-shell home-manager module — provides the
-      # systemd.user.services.noctalia-shell unit with ExecStart pinned to the
-      # package store path, so home-manager auto-restarts the service on every
-      # nh os switch that bumps the noctalia-shell package. Without this, the
-      # old quickshell process keeps holding the IPC instance ID and new
-      # `noctalia-shell ipc call ...` invocations fail.
-      imports = [ inputs.noctalia.homeModules.default ];
-
-      programs.noctalia-shell = {
-        enable = true;
-        systemd.enable = true;
-        package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      };
-
-      # Noctalia-shell configuration (quickshell-based)
-      # Symlink to repo for live editing and version control
-      xdg.configFile = {
-        "noctalia/settings.json".source = link "settings.json";
-        "noctalia/colors.json".source = link "colors.json";
-        "noctalia/plugins.json".source = link "plugins.json";
-
-        # Directories for custom colorschemes and plugins
-        "noctalia/colorschemes".source = link "colorschemes";
-        "noctalia/plugins".source = link "plugins";
-      };
+  features.niri.homeLinux = { pkgs, ... }: {
+    # Home Manager's own module, with the package from the flake input. The
+    # input's module replaces it by file path, which broke evaluation once.
+    programs.noctalia = {
+      enable = true;
+      package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      systemd.enable = true;
+      settings = ../../../users/jordangarrison/configs/noctalia/config.toml;
     };
+
+    # The GNOME session on these hosts reaches graphical-session.target too.
+    # Noctalia draws nothing there, but would register its NetworkManager and
+    # BlueZ agents next to GNOME Shell's.
+    systemd.user.services.noctalia.Unit.ConditionEnvironment = "XDG_CURRENT_DESKTOP=niri";
+  };
 }

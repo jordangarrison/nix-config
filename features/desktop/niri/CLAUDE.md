@@ -15,14 +15,17 @@ Niri is a scrollable-tiling compositor where workspaces scroll horizontally and 
 
 ## Shell Components
 
-Currently using **noctalia-shell** for unified desktop shell:
+**Noctalia v5** is the desktop shell:
 - Status bar (replaces waybar)
 - Notifications (replaces mako)
 - Application launcher (replaces walker/rofi)
-- Emoji picker (replaces rofimoji)
-- Clipboard history (replaces rofi+cliphist script)
+- Emoji search in the launcher (replaces rofimoji)
+- Clipboard history, kept after an app closes (replaces cliphist and wl-clip-persist)
 - Lock screen (replaces swaylock)
 - Power menu (replaces wlogout)
+
+It runs as the `noctalia.service` user unit, in Niri sessions only. Its settings,
+local overrides, and test VM: `users/jordangarrison/configs/noctalia/README.md`.
 
 **Note:** Rofi is only used for keybindings help display (`Mod+/`).
 
@@ -163,10 +166,10 @@ binds = {
   # Niri actions (empty list for no-arg actions)
   "Mod+Z".action.close-window = [ ];
 
-  # Noctalia IPC commands
-  "Mod+Space".action.spawn = [ "noctalia-shell" "ipc" "call" "launcher" "toggle" ];
-  "Mod+Semicolon".action.spawn = [ "noctalia-shell" "ipc" "call" "launcher" "emoji" ];
-  "Mod+C".action.spawn = [ "noctalia-shell" "ipc" "call" "launcher" "clipboard" ];
+  # Noctalia commands
+  "Mod+Space".action.spawn = [ "noctalia" "msg" "panel-toggle" "launcher" ];
+  "Mod+Semicolon".action.spawn = [ "noctalia" "msg" "panel-toggle" "launcher" "/emo " ];
+  "Mod+C".action.spawn = [ "noctalia" "msg" "panel-toggle" "clipboard" ];
 };
 ```
 
@@ -202,16 +205,20 @@ Niri validates config at build time. Errors appear during `nh os build`. Common 
 Check `niri msg outputs` and `niri msg workspaces`. Use the same monitor identity for the output settings and named workspaces, since connector numbers can change:
 ```nix
 workspaces = {
-  "1" = { open-on-output = endeavourPrimary; };
+  "01" = { name = "1"; open-on-output = endeavourPrimary; };
 };
 ```
 
 ### Noctalia not starting
-Check if noctalia-shell is in spawn-at-startup and the package is installed from the flake input.
+```bash
+systemctl --user status noctalia.service
+journalctl --user -u noctalia.service -b --no-pager
+noctalia msg status
+```
 
 ## Related Files
 
-- `default.nix` - System part, clipboard services, packages
+- `default.nix` - System part, packages
 - `keybindings.nix`, `media-keys.nix`, `dictation.nix` - Keys
 - `outputs.nix` - Monitors and named workspaces
 - `startup.nix` - Startup programs, idle and lock, environment
@@ -220,10 +227,11 @@ Check if noctalia-shell is in spawn-at-startup and the package is installed from
 - `flake.nix` - Niri and noctalia flake inputs
 - `users/jordangarrison/configs/hypr/scripts/niri-keybinds-help.sh` - Keybindings help script (keep in sync!)
 - `docs/adr/003-add-niri-scrolling-compositor.md` - Architecture decision record
+- `docs/adr/009-migrate-noctalia-to-v5.md` - Noctalia v5
 
 ## Resources
 
 - [niri GitHub](https://github.com/YaLTeR/niri)
 - [niri-flake](https://github.com/sodiboo/niri-flake)
-- [noctalia-shell](https://github.com/noctalia-dev/noctalia-shell)
+- [noctalia](https://github.com/noctalia-dev/noctalia)
 - [noctalia docs](https://docs.noctalia.dev/)

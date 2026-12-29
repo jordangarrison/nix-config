@@ -4,22 +4,6 @@ notify() {
   local level="$1"
   local title="$2"
   local body="$3"
-  local icon="${4:-}"
-
-  if command -v noctalia-shell >/dev/null 2>&1; then
-    local toast_type="notice"
-    local duration=2500
-    if [[ "$level" == "critical" ]]; then
-      toast_type="error"
-      duration=5000
-    fi
-    local payload
-    payload=$(jq -cn       --arg title "$title"       --arg body "$body"       --arg icon "$icon"       --arg type "$toast_type"       --argjson duration "$duration"       '{title: $title, body: $body, icon: $icon, type: $type, duration: $duration}')
-    if noctalia-shell ipc --any-display call toast send "$payload" >/dev/null 2>&1; then
-      return 0
-    fi
-  fi
-
   notify-send -u "$level" -a "Audio Switch"     -h string:x-canonical-private-synchronous:audio-switch     "$title" "$body" 2>/dev/null || true
 }
 
@@ -51,13 +35,11 @@ fi
 case "$profile" in
   headphones)
     label="Headphones (Dell HR024)"
-    icon="headset"
     sink_match="Dell HR024"
     source_match="Dell HR024"
     ;;
   earphones)
     label="Earphones (Starship + C920)"
-    icon="ear"
     sink_match="Starship/Matisse"
     source_match="HD Pro Webcam C920"
     ;;
@@ -84,4 +66,4 @@ fi
 
 wpctl set-default "$sink_id"
 wpctl set-default "$source_id"
-notify normal "Audio Switched" "$label" "$icon"
+notify normal "Audio Switched" "$label"

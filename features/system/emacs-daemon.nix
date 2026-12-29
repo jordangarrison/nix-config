@@ -1,6 +1,11 @@
 {
   features.emacs-daemon = {
-    nixos = ../../modules/nixos/emacs.nix;
-    darwin = ../../modules/nixos/emacs.nix;
+    nixos = { pkgs, ... }: {
+      services.emacs = { enable = true; package = pkgs.emacs-pgtk; };
+      environment.systemPackages = with pkgs; [ wl-clipboard xclip ];
+    };
+    darwin = { pkgs, ... }: {
+      services.emacs = { enable = true; package = pkgs.emacs; };
+    };
   };
 }

@@ -121,8 +121,8 @@ sudo -u maple env HOME=/var/lib/maple maple schema status
 
 Stop/restart, restore, filesystem growth and migration require approval.
 Before changing storage, stop Maple cleanly, back up its full state and preserve
-ownership. The storage provider is selected by one import in
-`modules/nixos/maple.nix`; `modules/nixos/maple/gemini-storage.nix` owns the source
+ownership. The storage provider is one file next to
+`features/services/maple/maple.nix`: `features/services/maple/gemini-storage.nix` owns the source
 path and mount ordering. Point a replacement provider at a prepared filesystem,
 copy state while stopped, then validate the mount dependencies before applying.
 Do not remove Gemini's mount while leaving a writable fallback path on `/`.

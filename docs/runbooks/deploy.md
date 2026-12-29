@@ -227,7 +227,7 @@ The existing Linux Jordan user has `NOPASSWD` sudo. The draft sets:
 - batch-mode SSH with strict host-key checks, a 10-second connect timeout,
   and bounded keepalives;
 - `nix.settings.trusted-users = [ "root" "jordangarrison" ]` **only** on
-  the six deploy-rs nodes via `modules/nixos/deploy-target.nix`.
+  the six deploy-rs nodes via `features/system/deploy-target.nix`.
 
 Nix trust is root-equivalent. Jordan explicitly approved this host-scoped grant;
 he already has unrestricted sudo. It is needed because an ordinary, untrusted

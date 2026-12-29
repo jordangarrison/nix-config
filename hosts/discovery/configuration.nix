@@ -21,10 +21,7 @@
 
       networking.hostName = "discovery"; # Define your hostname.
 
-      services.hostTelemetry = {
-        enable = true;
-        t3code.enable = true;
-      };
+      services.hostTelemetry.t3code.enable = true;
       # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
 
       # Configure network proxy if necessary

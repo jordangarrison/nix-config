@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 export LC_ALL=C
-scripts=$(cd "$(dirname -- "$0")/../modules/nixos/core-backups" && pwd)
+scripts=$(cd "$(dirname -- "$0")/../features/services/core-backups" && pwd)
 tmp=$(mktemp -d /tmp/core-backup-test.XXXXXXXX)
 trap 'pg_ctl -D "$tmp/cluster" -m immediate -w stop >/dev/null 2>&1 || :; rm -rf -- "$tmp"' EXIT
 

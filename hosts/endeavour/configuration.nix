@@ -10,7 +10,7 @@
       chat media notes trilium-desktop hex deskflow tea yazi
     ];
 
-    module = { config, lib, pkgs, ... }: {
+    module = { lib, pkgs, ... }: {
       imports = [
         ./_hardware-configuration.nix
         inputs.alchemy-nix.nixosModules.default
@@ -114,32 +114,6 @@
           # Windows virtualized
           # winboat # 2025-11-18 Currently broken
         ];
-
-      services.t3code = {
-        enable = true;
-        user = "jordangarrison";
-      };
-
-      # Full access to the user's coding environment: tailnet + T3 pairing only.
-      security.acme.certs."t3code.jordangarrison.dev".group = "nginx";
-      services.nginx.virtualHosts."t3code.jordangarrison.dev" = {
-        forceSSL = true;
-        useACMEHost = "t3code.jordangarrison.dev";
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:${toString config.services.t3code.port}";
-          proxyWebsockets = true;
-          extraConfig = ''
-            allow 127.0.0.1;
-            allow ::1;
-            allow 100.64.0.0/10;
-            allow fd7a:115c:a1e0::/48;
-            deny all;
-            proxy_read_timeout 3600s;
-            proxy_send_timeout 3600s;
-            proxy_buffering off;
-          '';
-        };
-      };
 
       # Or disable the firewall altogether.
       networking.firewall.enable = false;

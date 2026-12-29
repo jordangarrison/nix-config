@@ -1,5 +1,1 @@
-{
-  features.docker = {
-    nixos = ../../modules/nixos/development.nix;
-  };
-}
+{ features.docker.nixos.virtualisation.docker.enable = true; }

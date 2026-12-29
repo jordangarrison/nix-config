@@ -39,7 +39,7 @@
         nativeBuildInputs = with pkgs; [ bash coreutils python3 sqlite ];
         results = builtins.toJSON (import ../tests/trilium-module.nix { flake = self; });
       } ''
-        python3 ${../tests/trilium-backup.py} ${../modules/nixos/trilium/backup.sh}
+        python3 ${../tests/trilium-backup.py} ${../features/services/trilium/backup.sh}
         printf '%s\n' "$results" > "$out"
       '';
 

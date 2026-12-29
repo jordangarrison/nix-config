@@ -1,8 +1,25 @@
 { pkgs }:
+let
+  # Only the features under test, without the flake inputs.
+  inherit ((pkgs.lib.evalModules {
+    modules = [
+      { _module.freeformType = pkgs.lib.types.attrs; }
+      ../flake/features.nix
+      ../features/services/executor/telemetry.nix
+      ../features/services/nginx-tracing.nix
+      ../features/services/otel-collector.nix
+      ../features/system/host-telemetry/collector.nix
+      ../features/system/host-telemetry/journal.nix
+      ../features/system/host-telemetry/nixos.nix
+      ../features/system/host-telemetry/options.nix
+      ../features/system/host-telemetry/storage-health.nix
+    ];
+  }).config) features;
+in
 pkgs.testers.runNixOSTest {
   name = "otel-collector-maple";
   nodes.machine = { lib, pkgs, ... }: {
-    imports = [ ../modules/nixos/otel-collector.nix ../modules/nixos/nginx-tracing.nix ../modules/nixos/executor-telemetry.nix ];
+    imports = map (feature: feature.nixos) (with features; [ otel-collector nginx-tracing executor-telemetry ]);
     virtualisation.docker.enable = true;
     # Match endeavour: the dedicated ingress guard must work without the
     # general NixOS firewall, including when another interface can route here.

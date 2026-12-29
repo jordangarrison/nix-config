@@ -8,8 +8,6 @@
     module = { ... }: {
       networking.hostName = "curiosity";
 
-      services.hostTelemetry.enable = true;
-
       services.tvKiosk = {
         enable = true;
         url = "https://hub.garrisonsbygrace.com";

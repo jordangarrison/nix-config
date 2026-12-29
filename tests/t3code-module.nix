@@ -6,7 +6,7 @@ let
     system = "x86_64-linux";
     specialArgs.inputs = flake.inputs;
     modules = [
-      ../modules/llm-agents-overlay.nix
+      { nixpkgs.overlays = [ flake.overlays.default ]; }
       ../modules/nixos/t3code.nix
       {
         users.users.developer = {

@@ -2,15 +2,11 @@
 
 {
   imports = [
-    ./home.nix
     ../../modules/home/brave/apps.nix
     ../../modules/home/ghostty
-    ../../modules/home/hex
     ../../modules/home/ghostty/apps.nix
     ../../modules/home/wezterm  # Keep for SSH apps only
     ../../modules/home/virt-manager/config.nix
-  ] ++ lib.optionals (userApps.zed.enable or false) [
-    ../../modules/home/zed-editor
   ];
 
   home.packages = [
@@ -18,10 +14,6 @@
     pkgs.llm-agents.agent-browser # Headless browser automation CLI for AI agents (Linux only — dashboard pnpm build OOMs on aarch64-darwin)
     pkgs.llm-agents.chatgpt # ChatGPT desktop app (Electron)
 
-  ] ++ lib.optionals (userApps.warp.enable or false) [
-    inputs.warp-preview.packages.${pkgs.stdenv.hostPlatform.system}.default
-  ] ++ lib.optionals (userApps.grok-bot.enable or false) [
-    inputs.grok-bot.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   # From the package source (same version as the CLI; identical to the copy

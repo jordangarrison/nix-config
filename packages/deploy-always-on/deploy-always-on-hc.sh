@@ -52,7 +52,7 @@ terminal=$(jq -er '.address' <<< "$launch") || {
 printf 'Attach: ~/.local/bin/hc attach %s\n' "$terminal"
 printf 'Check result: ~/.local/bin/hc read --lines 100 %s (look for DEPLOY_EXIT)\n' "$terminal"
 
-# Agent sessions may have a TTY. Leave the switch prompt to the operator.
+# Agent sessions may have a TTY. Return the terminal ID for monitoring.
 if [[ -t 0 && -t 1 && -z ${T3CODE_THREAD_ID:-} ]] &&
    ! grep -Eq '/(t3code|jagpi-default)\.service(/|$)' /proc/self/cgroup; then
   exec "$hc" attach "$terminal"

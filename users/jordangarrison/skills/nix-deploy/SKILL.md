@@ -12,10 +12,14 @@ description: >-
    jagpi**, before running any activation command. Those files own the host
    selection, approval gates, detached-terminal command, and recovery procedure.
 2. Follow the runbook's validation and activation path for the requested host.
-   For the always-on fleet, use `nix run .#deploy-always-on-hc` on endeavour
-   after live-test approval. Verify HEAD is the requested commit; local edits
-   are excluded. Give Jordan the printed attach command for the switch gate.
-   `--yolo` does not grant activation permission or bypass that gate.
+   For a clear fleet deploy request, verify committed HEAD and use
+   `nix run .#deploy-always-on-hc -- --yes` on endeavour. Add `--all` for
+   Opportunity and `--no-mac` for Linux only. If scope or consent is unclear,
+   ask once in chat before launch. Never use `--yes` for build/test-only
+   requests or when Jordan wants to inspect before switching. `--yolo` alone
+   does not authorize activation. Manual switch gates still apply.
 3. Report the revision, target hosts, detached terminal ID/name, command result,
    and service checks. If the session disconnects, reconnect and inspect that
-   terminal and the targets before deciding whether to retry.
+   terminal and the targets before deciding whether to retry. Monitor the run;
+   give the exact attach command if human input is needed, not as a routine
+   confirmation step.

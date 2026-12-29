@@ -148,6 +148,27 @@ class DeploymentGates(unittest.TestCase):
         self.assertFalse(any("opportunity" in arg for c in calls if c[0] == "ssh" for arg in c))
         self.assertEqual(result.stdout.count("[y/N]"), 1)
 
+    def test_all_adds_laptop_to_both_phases_and_mac_switches_last(self):
+        result, calls, record = self.run_wrapper(["--all", "--yes"])
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("[y/N]", result.stdout)
+        self.assertIn("opportunity.owl-yo.ts.net", record)
+        targets = FLEET_TARGETS[:-1] + ["/nix/store/fleet-snapshot#opportunity.system", FLEET_TARGETS[-1]]
+        deploys = [c for c in calls if c[0] == "deploy"]
+        self.assertEqual(["--test" in c for c in deploys], [True, False])
+        for call in deploys:
+            self.assertEqual(call[call.index("--targets") + 1:call.index("--")], targets)
+        self.assertTrue(calls[-1][-1].startswith("nh darwin switch "))
+
+    def test_all_alone_still_prompts_and_failed_tests_block_yes(self):
+        result, calls, _ = self.run_wrapper(["--all", "--no-mac"])
+        self.assertIn("[y/N]", result.stdout)
+        self.assertEqual(["--test" in c for c in calls if c[0] == "deploy"], [True])
+        result, calls, _ = self.run_wrapper(["--all", "--yes"], TEST_FAIL="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(["--test" in c for c in calls if c[0] == "deploy"], [True])
+        self.assertFalse(any(c[-1].startswith("nh darwin switch ") for c in calls))
+
     def test_linux_yes_switches_only_after_successful_tests(self):
         args = ["--yes", "--no-mac"]
         result, calls, _ = self.run_wrapper(args, answer=b"n\n")
@@ -248,7 +269,7 @@ class DeploymentGates(unittest.TestCase):
 
     def test_wrong_machine_and_unknown_options_fail_closed(self):
         for args, overrides in (((), {"MOCK_HOST": "discovery"}),
-                                (("--yes",), {}), (("--unknown",), {}),
+                                (("--yes", "--build-only"), {}), (("--unknown",), {}),
                                 (("--no-mac", "--build-only", "--yes"), {}),
                                 ((".", "extra"), {})):
             with self.subTest(args=args, overrides=overrides):

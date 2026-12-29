@@ -12,10 +12,10 @@ fleet script and configuration to that commit, **excluding local edits**.
 Push first when including the Mac. The launcher requires `~/.local/bin/hc`;
 it never falls back to running in the calling shell.
 
-This is an operator command, not an unattended agent or CI deploy. Starting it
-consents to **Linux live testing** (including service restarts) and a remote Mac
-build. By default it asks once before switching Linux and then the Mac. Agents must still
-obtain Jordan's permission before entering any activation phase.
+Without `--yes`, the command runs **Linux live tests** (including service
+restarts) and a remote Mac build, then asks once before switching. For
+agent-run deployments, get approval in chat **before launch** as described
+below. This is not standing authorization for scheduled or CI deployments.
 
 Other modes:
 
@@ -24,15 +24,30 @@ nix run .#deploy-always-on-hc -- --build-only  # Local checks; no target contact
 nix run .#deploy-always-on-hc -- --no-mac      # Linux only
 ```
 
-**Operator only:** `nix run .#deploy-always-on-hc -- --no-mac --yes` (T3:
-**Deploy Linux fleet (HEAD, --yes)**) approves switching at launch. After all
-Linux live tests pass, it switches immediately without pausing for inspection.
-It cannot be combined with Mac deployment or `--build-only`. Agents must use
-the prompted path and wait for approval after live tests.
+Add `--all` to include Opportunity in the same preflight, live tests and
+switch decision. If the laptop is offline, preflight stops before activation.
+Spirit stays manual. Omit `--all` to deploy without the laptop.
+
+```bash
+nix run .#deploy-always-on-hc -- --all               # One switch prompt
+nix run .#deploy-always-on-hc -- --all --yes         # Include Mac
+nix run .#deploy-always-on-hc -- --all --no-mac --yes # Linux only
+```
+
+**Fleet approval:** A clear request to deploy the fleet authorizes live tests
+and switches for that run's selected hosts. Use `--yes` even if Jordan did not
+spell out the flag. If the intended revision, hosts or permission to switch
+are unclear, confirm once in chat before launching. Do not expand the scope
+or reuse approval for a different revision. For build-only, test-only or
+inspect-before-switch requests, omit `--yes`. It is incompatible with
+`--build-only`.
+
+`--yes` skips only the fleet question. Builds and Linux live tests must still
+pass. Mac sudo and Homebrew may still need human input.
 
 For an explicit flake or to include local edits in Linux development, the
 original foreground command is still available:
-`nix run .#deploy-always-on -- [--build-only] [--no-mac] [flake]`. Use it only
+`nix run .#deploy-always-on -- [--build-only] [--all] [--no-mac] [flake]`. Use it only
 in a terminal that will survive activation. The hc launcher accepts flags only.
 
 ## Deploy from T3 Code or jagpi
@@ -59,13 +74,18 @@ check the tool's cgroup or its ancestors' `/proc/<pid>/cgroup` if needed. These
 are observed service boundaries, not a guessed ACP environment flag. If the
 session's lifetime is unclear, use the detached path.
 
-After obtaining permission for live tests, verify `HEAD` and run
-`nix run .#deploy-always-on-hc` on endeavour. T3 Code, jagpi and noninteractive
-callers get the attach command instead of attaching. Give Jordan that command.
-Jordan attaches to the printed terminal ID, inspects services after testing,
-and answers the switch gate only after explicit approval. A successful launch
-or detach is **not** a deployment result. If `nix-deploy` is already live,
-inspect `~/.local/bin/hc get nix-deploy` instead of starting a second run.
+Verify `HEAD` and the selected hosts. For an approved fleet deployment run
+`nix run .#deploy-always-on-hc -- --yes` with the requested scope flags.
+If `nix-deploy` is already live, inspect `~/.local/bin/hc get nix-deploy`
+instead of starting a second run.
+
+Monitor the printed terminal ID through `DEPLOY_EXIT` and check services.
+Do not send Jordan to a terminal for routine confirmation. If an intentional
+switch gate is pending, check services and ask in chat; after approval verify
+the exact prompt and terminal before submitting the answer via `hc send`.
+Never send a blind answer. For Mac authentication or installer input, give
+Jordan the exact `~/.local/bin/hc attach <id>` command. A successful launch
+or detach is **not** a deployment result.
 
 For manual deploy-rs or `nh`, start a separate persistent terminal with
 `~/.local/bin/hc run --bg --keep --no-parent --outlive-parent --cwd "$(pwd -P)"`
@@ -97,6 +117,7 @@ because the first agent disappeared.
 | discovery | `jordangarrison@discovery` | Jordan confirmed this is an always-on machine. Tailscale MagicDNS name. |
 | curiosity | `jordangarrison@curiosity.owl-yo.ts.net` | Raspberry Pi 4 TV kiosk. |
 | perseverance | `jordangarrison@perseverance.owl-yo.ts.net` | Raspberry Pi 3B+ network monitor. |
+| opportunity | `jordangarrison@opportunity.owl-yo.ts.net` | Laptop, only with `--all`. Shares a lock with `deploy-opportunity`. |
 | endeavour | `jordangarrison@localhost` | Always-on workstation and home-services host; also the build/deploy machine. |
 | H952L3DPHH / flomac | `jordan.garrison@h952l3dphh` | Work Mac; attended `nh darwin` over TTY-backed SSH, **not deploy-rs**. Optional with `--no-mac`. |
 
@@ -112,9 +133,6 @@ Excluded deliberately:
 - **spirit** remains a manual deploy-rs target until it is online and verified.
 - **voyager** currently runs Omarchy, per Jordan. Its NixOS configuration,
   including its no-suspend and `machine.type = "desktop"` invariants, is untouched.
-- **opportunity** is a laptop, not part of this always-on fleet. It is a manual
-  deploy-rs target at `opportunity.owl-yo.ts.net`, deployed with
-  `nix run .#deploy-opportunity` (see below). Bootstrap Nix trust first.
   **Do not run bare `deploy` or `deploy .`: upstream selects every deploy-rs node,
   including the laptop, without the wrapper's confirmation gate.**
 - **jordangarrison@normandy** is standalone Home Manager on WSL/Ubuntu.
@@ -134,7 +152,7 @@ Excluded deliberately:
 2. **Build locally**: build `deploy-schema`, `deploy-activate`, `deploy-policy`,
    and `deploy-wrapper`. The activation check depends on **full Linux system
    closures for all deploy-rs targets**, not Darwin. A build failure on
-   opportunity or spirit can block this preflight, but neither is contacted. Nix distributed builders are disabled for this phase.
+   opportunity or spirit can block this local check even if not selected. Nix distributed builders are disabled for this phase.
    No fleet target is contacted during this local build.
 3. Read each enabled target's hostname and `/run/current-system` over SSH. A wrong
    hostname or failed connection stops the command before Linux live tests.
@@ -148,12 +166,12 @@ Excluded deliberately:
    built snapshot. Closures are copied over SSH and each Linux host runs
    `switch-to-configuration test`. **This changes running services now.**
    Darwin has no equivalent `--test` and is never in this loop.
-6. Unless pre-approved with `--no-mac --yes`, stop after successful tests at the **`[y/N]`** gate. Inspect
+6. Unless pre-approved with `--yes`, stop after successful tests at the **`[y/N]`** gate. Inspect
    services before answering. Only Yes runs the Linux `deploy` switches for the
    tested snapshot, updating boot loaders, followed by the Mac's **TTY-backed
    `nh darwin switch --no-nom`**, for the same published revision. Enter the Mac's
    password when sudo/Homebrew asks; no password is stored or forwarded by the
-   wrapper. Mac deployments always require confirmation.
+   wrapper. Fleet approval covers the Mac when selected.
 
 The Mac switch runs only after **all** Linux switches succeed. If it fails or
 loses SSH after that point, the command exits nonzero and explicitly reports that
@@ -176,8 +194,8 @@ paths before copying the remaining closure.
 
 Jordan chose to keep the managed work Mac out of deploy-rs. It is **not** in
 `deploy.nodes`, the Linux activation checks, or their `--test` loop. The controller
-runs two ordinary SSH commands: a remote build before the approval gate, then a
-remote switch after Yes and the Linux switches. Both use `ssh -t`; the existing
+runs two ordinary SSH commands: a remote build before Linux tests, then a
+remote switch after approval and successful Linux switches. Both use `ssh -t`; the existing
 password-required sudo policy stays unchanged. There is no NOPASSWD grant, root
 SSH, agent forwarding, sudo-password pipe, or extra Nix trust grant for the Mac.
 
@@ -212,10 +230,6 @@ approval, reactivate the recorded old closure in a local or TTY-backed terminal,
 and separately restore `/nix/var/nix/profiles/system` with `sudo nix-env --profile
 /nix/var/nix/profiles/system --set <previous-darwin-system>` if necessary. Neither
 step reverses Homebrew updates or service-data changes. Preserve recovery access.
-
-Only read-only Mac SSH checks were performed while implementing this draft. The
-remote build and switch path is covered with mocks, **not validated on the Mac**;
-the first real remote build/activation remains a separately approved operator task.
 
 ## Linux SSH, sudo, and one-time bootstrap
 
@@ -279,7 +293,7 @@ nix run .#deploy-opportunity -- --build-only
 The wrapper pins one immutable snapshot, builds `opportunity`'s system profile
 locally, records the current system and manual recovery command over SSH, runs
 `deploy --test`, and asks once before switching and updating the boot loader.
-No `--yes` or unattended mode exists. Inspect system and user failed units and
+This standalone command always prompts. For one fleet decision, use `--all` instead. Inspect system and user failed units and
 the desktop session before answering `y`.
 
 Read the live-test/profile and manual recovery limits below before either phase.

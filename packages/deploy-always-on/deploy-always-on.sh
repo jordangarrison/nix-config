@@ -4,7 +4,7 @@ umask 077
 
 usage() {
   cat <<'EOF'
-Usage: deploy-always-on [--build-only] [--no-mac [--yes]] [flake]
+Usage: deploy-always-on [--build-only] [--all] [--no-mac] [--yes] [flake]
 
 Run on endeavour. Build/check Linux locally and build the Mac over SSH, record
 current systems, then LIVE-TEST discovery, curiosity, perseverance and endeavour.
@@ -14,7 +14,8 @@ Ask once before switching Linux and finally the Mac (interactive password/Homebr
 --no-mac skips all Mac checks/builds/switches and permits local-only snapshots.
 Otherwise the source must be a clean revision published to the canonical GitHub
 repository, so the Mac builds that exact revision without changing its checkout.
---no-mac --yes pre-approves the Linux switch after successful live tests.
+--all includes Opportunity before Endeavour. Spirit remains manual.
+--yes pre-approves all selected switches after live tests. Mac sudo can still prompt.
 The default flake is the current directory.
 See docs/runbooks/deploy.md for bootstrap and upstream rollback limitations.
 EOF
@@ -22,12 +23,14 @@ EOF
 
 build_only=false
 include_mac=true
+include_opportunity=false
 assume_yes=false
 while (( $# )); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --build-only) build_only=true; shift ;;
     --no-mac) include_mac=false; shift ;;
+    --all) include_opportunity=true; shift ;;
     --yes) assume_yes=true; shift ;;
     *) break ;;
   esac
@@ -36,8 +39,8 @@ if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
   usage >&2
   exit 2
 fi
-if $assume_yes && { $include_mac || $build_only; }; then
-  echo '--yes requires --no-mac and cannot be combined with --build-only.' >&2
+if $assume_yes && $build_only; then
+  echo '--yes cannot be combined with --build-only.' >&2
   exit 2
 fi
 flake=${1:-.}
@@ -56,6 +59,11 @@ state_dir=${XDG_STATE_HOME:-$HOME/.local/state}/nix-config/deploy
 mkdir -p "$state_dir"
 exec 9>"$state_dir/lock"
 flock -n 9 || { echo 'Another fleet deployment is running.' >&2; exit 1; }
+
+if $include_opportunity; then
+  exec 8>"$state_dir/opportunity.lock"
+  flock -n 8 || { echo 'Another opportunity deployment is running.' >&2; exit 1; }
+fi
 
 # Both deployment phases must use exactly what passed the build, even if the
 # checkout is edited or an input changes while the operator checks services.
@@ -100,8 +108,12 @@ fi
 definition=$(nix eval --json "$snapshot#deploy" "${nix_args[@]}")
 mapfile -t ssh_opts < <(jq -r '.sshOpts[]' <<< "$definition")
 ssh_user=$(jq -er '.sshUser' <<< "$definition")
-# Keep the controller last. Opportunity and spirit remain manual targets.
-nodes=(discovery curiosity perseverance endeavour)
+nodes=(discovery curiosity perseverance)
+if $include_opportunity; then
+  nodes+=(opportunity)
+fi
+nodes+=(endeavour) # Keep the controller last.
+printf 'Linux targets: %s\n' "${nodes[*]}"
 targets=()
 record=$(mktemp "$state_dir/before-$(date +%Y%m%dT%H%M%S)-XXXXXX.txt")
 printf 'Snapshot: %s\n' "$snapshot" | tee "$record"
@@ -156,7 +168,7 @@ EOF
 # Roll back successful earlier targets if a later target fails (upstream default).
 deploy --skip-checks --test --targets "${targets[@]}" -- "${nix_args[@]}"
 if $assume_yes; then
-  echo 'Linux live tests passed. Switching all Linux hosts (--yes).'
+  echo 'Linux live tests passed. Switching selected hosts (--yes).'
   answer=yes
 else
   if $include_mac; then

@@ -32,7 +32,7 @@
         # The guarded command runs on endeavour. Avoid its stale SSH alias.
         endeavour = "localhost";
         discovery = "discovery";
-        # Laptop: manual deploys only (`nix run .#deploy-opportunity`), not deploy-always-on.
+        # Laptop: deploy individually or opt in with deploy-always-on --all.
         opportunity = "opportunity.owl-yo.ts.net";
         # Raspberry Pi nodes (aarch64-linux): deploy via `nix run .#deploy-rs -- --skip-checks .#<name>`.
         curiosity = "curiosity.owl-yo.ts.net";

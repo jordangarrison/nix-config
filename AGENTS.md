@@ -14,6 +14,10 @@ them here.
   only after the first two pass and the user explicitly confirms.
 - For nix-darwin and standalone Home Manager changes, build/check first where
   supported and ask before applying with `switch`.
+- Fleet exception: a clear request to deploy the selected fleet approves
+  that run's live tests and switches, including the Mac if selected. Use
+  `--yes` per [the runbook](docs/runbooks/deploy.md). If unclear, ask once
+  in chat before launch. Never infer switch approval from a build or test.
 - Never re-enable suspend on `voyager` or change its `machine.type` from
   `"desktop"` to `"laptop"`. Suspend permanently disables the internal SD
   reader backing the family `/data` share until a cold power-off. The rationale
@@ -207,7 +211,8 @@ systemctl status <service>
 journalctl -u <service> -f
 ```
 
-Ask before restarting a service or applying a system configuration.
+Ask before restarting a service or applying a system configuration unless
+already authorized for that fleet run.
 
 ## Herdr invariants
 

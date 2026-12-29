@@ -2,7 +2,7 @@
   # CI stub for the private sre-claude-auto-runner flake, which lives on the
   # Tailscale-only Forgejo and is unreachable from GitHub-hosted runners.
   # It mirrors only the interface this repo consumes (see
-  # modules/nixos/sre-claude-auto-runner.nix); if that surface grows, grow
+  # features/services/sre-claude-auto-runner.nix); if that surface grows, grow
   # this stub to match.
   description = "CI stub for the private sre-claude-auto-runner flake";
 

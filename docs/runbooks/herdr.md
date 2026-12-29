@@ -5,9 +5,9 @@ Agents should first follow the invariants in the root `AGENTS.md`.
 
 ## Declarative ownership
 
-Herdr is managed by `programs.herdr` in `modules/home/herdr/`, gated by
-`userApps.herdr.enable`. `~/.config/herdr/config.toml` is a read-only Nix
-symlink. Change settings in `users/jordangarrison/home.nix` and rebuild rather
+Herdr is managed by the `herdr` feature in `features/agents/herdr.nix`.
+`~/.config/herdr/config.toml` is a read-only Nix symlink. Change settings in
+`features/agents/herdr.nix` and rebuild rather
 than editing the symlink or changing settings in the Herdr UI.
 
 `pane_history` and `resume_agents_on_restore` are enabled. Runtime state is
@@ -16,12 +16,19 @@ unmanaged and lives in `~/.config/herdr/session.json` and
 
 ## Desktop app
 
-Endeavour and Opportunity enable `users.jordangarrison.apps.herdr-app`;
-flomac enables `userApps.herdr-app` in its Home Manager arguments. The app is
-`pkgs.llm-agents.herdr-app` from the regular `llm-agents` input, like the TUI.
+The desktop app comes with the `herdr` feature. Endeavour, Opportunity, and
+flomac have it, through `agent-desktop`. On Linux
+the app is `pkgs.llm-agents.herdr-app` from the regular `llm-agents` input,
+like the TUI. On macOS that build has no `Herdr.app` bundle, so
+`packages/herdr-app-bin` installs the signed release bundle, starting at the
+`llm-agents` version. The bundle then updates itself between switches; app
+versions on different machines need not match. When an `llm-agents` update
+changes the version, the flomac build fails until you add the new release
+hash to that package. Home Manager copies macOS apps instead of linking them
+(`features/desktop/mac-desktop.nix`), so Spotlight finds them.
 
 The desktop package and personal configuration are managed together in
-`modules/home/herdr-app/`, gated by `userApps.herdr-app.enable`. Nix owns:
+`features/agents/herdr-app/`. Nix owns:
 
 - `~/.config/herdr-app/keys.json`: default app shortcuts plus the TUI's
   Alt+H/J/K/L pane focus, Alt+Shift+J/K space navigation (replacing pane
@@ -42,10 +49,20 @@ The desktop package and personal configuration are managed together in
   collapsed count row for agents untouched for three days, or settled by
   right-click when the work is done.
 - `~/.config/herdr-app/mods/subscription-usage/`: the work-items status bar.
-  Subscription usage sits to the right of the agent count. It reads the local
-  Claude, Codex, and xAI logins and requests their usage endpoints. xAI is the
-  weekly credit percent from the Grok billing endpoint. It stores percents and
-  reset times only, never tokens.
+  Subscription usage sits to the right of the agent count. Claude and Codex
+  come from `jagpi usage --json` on the same machine as the board, with the
+  same account allowlist and shared provider cooldowns. The bar reads jagpi
+  every minute without changing the timestamp of a cached measurement; values
+  older than 15 minutes are marked stale. xAI still reads the local login and
+  shows the weekly credit percent from Grok. The bar stores no tokens.
+
+- `~/.config/herdr-app/layouts/jagpi.json` and its SVG, and the copied
+  `mods/jagpi-board/`: jagpi's board, from `inputs.jagpi`, on every host.
+  On the host that runs the jagpi daemon (`services.jagpi`, endeavour), the
+  board reads it there. On every other host, each jagpi-board block gets
+  `machine = "endeavour"`, and the board runs `jagpi` there through
+  herdr-core (jagpi ADR 0070); that host needs endeavour in `hc machine ls`.
+  A new board needs `nix flake update jagpi`, then a rebuild.
 
 These are read-only symlinks, like the TUI config. Change their source files
 and rebuild; do not edit them through the app. Existing per-layout theme picks
@@ -55,7 +72,52 @@ override the settings theme. To select Rosé Pine for the shown layout, run
 
 Agent priority sorting is already the shipped agents mod's default. The TUI's
 `onboarding`, `experimental.pane_history`, and `session.resume_agents_on_restore`
-have no documented desktop settings equivalents and remain TUI-only.
+have no documented desktop settings equivalents and remain TUI-only. Revive
+(below) takes the place of `resume_agents_on_restore` in the app.
+
+### Agents after a reboot (Revive)
+
+herdr-core brings every kept terminal back after a reboot or core restart, with
+the same address, tab and labels, but only as a shell: it never runs the
+program again. Revive (`inputs.herdr-revive`, pinned to a release tag) resumes
+the agent that the terminal lost, in the same pane, from its saved session.
+
+- **Record:** pi (through `~/.pi/agent/extensions/herdr-revive.ts`) and Claude
+  Code (through SessionStart/SessionEnd hooks in `~/.claude/settings.json`)
+  write `revive.*` labels on their terminal. A session ended with `/quit`,
+  `/exit` or Ctrl+C is forgotten; one ended by a signal (reboot, core
+  restart, `kill`) is kept. Codex, Cursor, Droid and omp are not recorded.
+- **Resume:** the zsh block at the end of `.zshrc` asks `revive.mjs check` in
+  a recovered shell and starts the agent at its first prompt. It leaves out
+  flags that lift approvals; resume from the dialog to keep them.
+- **Dialog:** `ctrl-alt-r` (or `cmd-shift-r`) opens it for the focused
+  terminal: resume an *Interrupted* agent (one that died while its shell
+  lived), retry a failed resume, fork a session, or turn automatic resume off
+  for one terminal.
+- **Ownership:** `features/agents/herdr-app/` copies `mods/revive`, links the pi
+  extension to that copy, and sources the zsh block generated from the pinned
+  source. An activation step runs `revive.mjs install` with every part off
+  except the Claude Code hooks: declaring the hooks in
+  `features/agents/claude-code.nix` would replace the other tools' hook arrays.
+  Do not run `revive.mjs install` by hand; it would try to write the
+  read-only `.zshrc`.
+- **Not recorded:** an agent started before the extension or hooks existed.
+  Run `/reload` in pi, or restart the agent, to record it.
+- **Inspect:** `hc get <t> --json | jq '.labels | with_entries(select(.key | startswith("revive.")))'`;
+  `REVIVE_DEBUG=1 zsh` in a terminal says why it did or did not resume;
+  `node ~/.config/herdr-app/mods/revive/revive.mjs doctor`.
+- **Update:** read the release notes, change the tag on the `herdr-revive`
+  input in `flake.nix`, run `nix flake update herdr-revive`, rebuild. It was
+  tested with pi 1.4; check pi's resume after a pi update.
+
+### Agent names
+
+The T3 sidebar, Inbox and tabs name an agent by the `pi.session` label on its
+terminal, then by its tab. `features/agents/pi/extensions/herdr-thread-name.ts`
+copies pi's session name into that label. While a session has no name, its
+`name_session` tool asks the agent to name the work. It renames the agent's
+tab too when Herdr still calls the tab by its number and the agent is alone in
+it.
 
 Leave app runtime state (`shared.json`, `view.json`, `layouts/.state/`, core
 session data) and app-generated files (the guide, types, shipped layouts and
@@ -108,7 +170,7 @@ or restart the existing TUI server for this app.
 
 Session restoration requires current per-agent Herdr hooks. These hooks live in
 mutable agent dotfiles and can drift after a Herdr update. The
-`programs.herdr.integrations` option reinstalls the configured integrations on
+`integrations` list in `features/agents/herdr.nix` reinstalls the configured integrations on
 every activation.
 
 Two caveats:
@@ -196,28 +258,3 @@ reproducer for an upstream report.
 
 Do not delete or overwrite the quarantined history until recovery is confirmed.
 
-## Collie (phone web UI)
-
-`modules/nixos/collie.nix` runs [Collie](https://github.com/AltanS/collie) on
-endeavour. It runs as the `collie` system service with `User=jordangarrison`,
-bound to `127.0.0.1:8787`, behind the nginx vhost
-`https://collie.jordangarrison.dev`. That name is a tailnet-only A record to
-`100.118.65.11`, and nginx admits only localhost and `100.64.0.0/10`.
-
-Collie is remote shell access: a paired device can read every pane and type
-into it as Jordan. Never route it through the Cloudflare tunnel.
-
-- Pair a device on the host with `collie pair` (code is valid for 10 minutes),
-  then enter the code under Settings → Paired devices. Add `--expires 30d` to
-  limit the token's lifetime.
-- `collie devices list` and `collie devices revoke <label>` take effect live.
-- Manage the service with `sudo systemctl`, not `collie start`/`stop`.
-  `start` writes and starts a second, user-level bridge on the same port, and
-  `stop` only touches that user unit. `collie update` refuses on a Nix store
-  path; update by bumping `packages/collie`.
-- Settings live in `/etc/collie/config.toml` (`COLLIE_CONFIG`). Secrets, such
-  as push keys from `collie push-keys`, go in `~/.config/collie/.env`; restart
-  `collie.service` afterwards.
-- Keep `~/.config/collie/.env` to secrets, and don't create
-  `~/.config/collie/config.toml`. Both override `/etc/collie/config.toml`, so
-  either could silently change the pinned `public_hosts` or `allowed_origins`.

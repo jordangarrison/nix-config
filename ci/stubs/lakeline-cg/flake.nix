@@ -2,7 +2,7 @@
   # CI stub for the private lakeline-cg flake, which lives on the
   # Tailscale-only Forgejo and is unreachable from GitHub-hosted runners.
   # It mirrors only the interface this repo consumes (see
-  # modules/nixos/lakeline-cg.nix and flake.nix); if that surface grows,
+  # features/services/lakeline-cg.nix); if that surface grows,
   # grow this stub to match.
   description = "CI stub for the private lakeline-cg flake";
 

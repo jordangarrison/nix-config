@@ -13,9 +13,8 @@ nvf is a Neovim configuration framework that allows you to configure a fully fea
 
 ## Files
 
-- `nvf.nix` - Main nvf configuration module
-- `nvim.nix.backup` - Backup of previous nixvim configuration (for reference)
-- `jag.lua.backup` - Backup of previous Lua configuration (for reference)
+- `features/shell/neovim.nix` - Main nvf configuration
+- `features/shell/neovim-keymaps.nix` - Keymaps
 
 ## Current Configuration
 
@@ -101,7 +100,7 @@ The previous setup used a combination of:
 
 ### What Changed
 - ✅ Neovim package removed from `home.packages`
-- ✅ nvf module imported in `home.nix`
+- ✅ nvf is part of the `shell` feature
 - ✅ Old configurations backed up
 - ✅ Minimal nvf configuration in place
 

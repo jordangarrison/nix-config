@@ -1,0 +1,122 @@
+# The menu tree, in wlr-which-key's config format.
+{ lib, scriptsPath, isEndeavour, audioSwitch, jagpiEnabled, jagpiGhostty }:
+let
+  # Helper to create a menu entry
+  entry = key: desc: cmd: { inherit key desc cmd; };
+  submenu = key: desc: items: { inherit key desc; submenu = items; };
+in
+{
+  # Theming
+  font = "JetBrainsMono Nerd Font 12";
+  background = "#282828d0";
+  color = "#fbf1c7";
+  border = "#8ec07c";
+  separator = " -> ";
+  border_width = 2;
+  corner_r = 10;
+  padding = 15;
+  anchor = "center";
+
+  menu = [
+    # [p] Power
+    (submenu "p" "Power" [
+      (entry "s" "Suspend" "systemctl suspend")
+      (entry "r" "Reboot" "systemctl reboot")
+      (entry "o" "Shutdown" "systemctl poweroff")
+      (entry "l" "Lock Screen" "noctalia-shell ipc call lockScreen lock")
+    ])
+
+    # [s] Screenshots
+    (submenu "s" "Screenshots" [
+      (entry "r" "Region -> Annotate" "${scriptsPath}/screenshot-region-satty.sh")
+      (entry "s" "Screen -> Annotate" "${scriptsPath}/screenshot-focused-monitor-satty.sh")
+      (entry "w" "Window -> Annotate" "${scriptsPath}/screenshot-window-satty.sh")
+      (entry "c" "Region -> Clipboard" "${scriptsPath}/screenshot-region-clipboard.sh")
+      (entry "f" "Screen -> Clipboard" "${scriptsPath}/screenshot-focused-monitor-clipboard.sh")
+      (entry "a" "All Monitors -> Annotate" "${scriptsPath}/screenshot-full-satty.sh")
+      (entry "A" "All Monitors -> Clipboard" "${scriptsPath}/screenshot-full-clipboard.sh")
+      (entry "o" "Open Folder (yazi, newest first)" "yazi-screenshots")
+    ])
+
+    # [a] Apps
+    (submenu "a" "Apps" [
+      (submenu "a" "AI Tools" [
+        (entry "c" "Claude" "brave --app=https://claude.ai")
+        (entry "g" "ChatGPT" "brave --app=https://chat.openai.com")
+        (entry "m" "Gemini" "brave --app=https://gemini.google.com")
+      ])
+      (submenu "s" "System" [
+        (entry "b" "btop" "alacritty -e btop")
+        (entry "n" "Network" "alacritty -e nmtui")
+      ])
+      (submenu "m" "Media" [
+        (entry "o" "OBS Studio" "obs")
+      ])
+      (entry "p" "Focus Fox (Pomodoro)" "ghostty -e focus-fox")
+    ])
+
+    # [w] Web
+    (submenu "w" "Web" [
+      (submenu "m" "Mail" [
+        (entry "p" "Personal Gmail" "brave https://mail.google.com/mail/u/0/#inbox")
+        (entry "w" "Work Gmail" "brave https://mail.google.com/mail/u/1/#inbox")
+        (entry "f" "Family Gmail" "brave https://mail.google.com/mail/u/2/#inbox")
+        (entry "i" "iCloud Mail" "brave https://icloud.com/mail")
+      ])
+      (submenu "g" "GitHub" [
+        (submenu "p" "Personal" [
+          (entry "p" "Profile" "brave https://github.com/jordangarrison")
+          (entry "n" "Nix Config" "brave https://github.com/jordangarrison/nix-config")
+        ])
+        (submenu "f" "Flocasts" [
+          (entry "o" "Org" "brave https://github.com/flocasts")
+          (entry "i" "Infra Base Services" "brave https://github.com/flocasts/infra-base-services")
+          (entry "w" "Web Monorepo" "brave https://github.com/flocasts/web-monorepo")
+          (entry "t" "Teams" "brave https://github.com/orgs/flocasts/teams")
+        ])
+        (submenu "e" "Enterprise" [
+          (entry "d" "Dashboard" "brave https://github.com/enterprises/flosports/")
+          (entry "p" "People" "brave https://github.com/enterprises/flosports/people")
+          (entry "a" "AI Controls" "brave https://github.com/enterprises/flosports/ai-controls/agents")
+        ])
+      ])
+      (entry "j" "Jira Board" "brave https://flocasts.atlassian.net/jira/software/c/projects/INFRA/boards/166")
+      (entry "c" "Calendar" "brave https://calendar.google.com/calendar/u/1/r/week")
+      (entry "t" "Meet" "brave --app=https://meet.google.com/landing?authuser=1")
+    ])
+
+    # [m] Media
+    (submenu "m" "Media" (
+      (if isEndeavour then [
+        (entry "t" "Toggle Audio (Dell HR024 / Starship+C920)" audioSwitch)
+      ] else [
+        (entry "h" "Headphones" "pactl set-default-sink $(pactl list short sinks | grep -i headphone | head -1 | cut -f2)")
+        (entry "s" "Speakers" "pactl set-default-sink $(pactl list short sinks | grep -iv headphone | grep -iv monitor | head -1 | cut -f2)")
+      ]) ++ [
+        (entry "m" "Toggle Mic Mute" "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")
+      ]
+    ))
+
+    # [x] Session
+    (submenu "x" "Session" [
+      (entry "r" "Reload Config" "niri msg action reload-config")
+      (entry "q" "Quit Niri" "niri msg action quit")
+      (entry "h" "Hotkey Overlay" "niri msg action show-hotkey-overlay")
+      (entry "g" "Restart Ghostty" "killall ghostty; ghostty &")
+    ])
+
+  ] ++ lib.optionals isEndeavour [
+    (entry "e" "Toggle Audio (Dell HR024 / Starship+C920)" audioSwitch)
+  ] ++ lib.optionals jagpiEnabled [
+    # Plain j at the top level, not inside Apps or Web.
+    (entry "j" "Jagpi (Ghostty)" jagpiGhostty)
+  ] ++ [
+    # [d] Display
+    (submenu "d" "Display" [
+      (entry "h" "Focus Monitor Left" "niri msg action focus-monitor-left")
+      (entry "l" "Focus Monitor Right" "niri msg action focus-monitor-right")
+      (entry "H" "Move to Monitor Left" "niri msg action move-window-to-monitor-left")
+      (entry "L" "Move to Monitor Right" "niri msg action move-window-to-monitor-right")
+    ])
+  ];
+}

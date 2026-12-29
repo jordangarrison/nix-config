@@ -92,13 +92,12 @@ modules themselves. If deeper coverage of those inputs is ever needed, a
 Forgejo-side runner (forgejo-runner already exists on endeavour) can validate
 them inside the tailnet without exposing anything to GitHub.
 
-### macOS coverage on `macos-latest`
+### macOS coverage on `ubuntu-latest`
 
-The darwin configuration is evaluated on a `macos-latest` (arm64) runner,
-matching the host's `aarch64-darwin` platform. Pure evaluation would likely
-also succeed on Linux, but running it on macOS keeps the check faithful
-(platform-conditional module paths, `stdenv.hostPlatform` branches) at the
-cost of a slightly slower runner.
+The `eval-darwin` job evaluates H952L3DPHH on Linux. The host configuration
+sets `nixpkgs.hostPlatform` to `aarch64-darwin`, so platform checks still
+select Darwin packages and modules. Evaluating `drvPath` does not build or
+run the system, so the job does not need a macOS runner.
 
 ### Fast syntax gate
 

@@ -4,34 +4,58 @@ let
   inherit (flake.inputs.nixpkgs) lib;
   pkgs = import flake.inputs.nixpkgs {
     system = "x86_64-linux";
-    overlays = [ (final: prev: { llm-agents.herdr-app = prev.hello; }) ];
+    config.allowUnfree = true;
+    overlays = [
+      flake.overlays.default
+      (final: prev: { llm-agents = prev.llm-agents // { herdr-app = prev.hello; }; })
+    ];
   };
-  mkHome = enabled: (flake.inputs.home-manager.lib.homeManagerConfiguration {
+  mkHome = feature: daemonHere: (flake.inputs.home-manager.lib.homeManagerConfiguration {
     inherit pkgs;
-    extraSpecialArgs = {
-      inputs.herdr-t3 = flake.inputs.herdr-t3;
-      inputs.herdr-space-folders = flake.inputs.herdr-space-folders;
-      inputs.herdr-issues = flake.inputs.herdr-issues;
-      inputs.herdr-vitals = flake.inputs.herdr-vitals;
-      inputs.herdr-linear = flake.inputs.herdr-linear;
-      userApps.herdr-app.enable = enabled;
-    };
     modules = [
-      ../modules/home/herdr-app
+      feature.home
+      feature.homeLinux
       {
         home.username = "developer";
         home.homeDirectory = "/home/developer";
         home.stateVersion = "25.05";
       }
+      # Stands in for jagpi's module: the host that runs the daemon.
+      {
+        options.services.jagpi = {
+          enable = lib.mkEnableOption "the jagpi daemon";
+          instance = lib.mkOption { type = lib.types.str; default = "default"; };
+        };
+        config.services.jagpi.enable = daemonHere;
+      }
     ];
   }).config;
-  enabled = mkHome true;
-  disabled = mkHome false;
+  # A host without the jagpi daemon (its board reads endeavour's), the host
+  # that runs it, and a host with the agents but without Herdr.
+  enabled = mkHome flake.features.herdr false;
+  daemonHost = mkHome flake.features.herdr true;
+  disabled = mkHome flake.features.agents false;
+  # The props for each matching mod in a layout (including stack headers).
+  modProps =
+    mod: value:
+    if builtins.isList value then
+      lib.concatMap (modProps mod) value
+    else if builtins.isAttrs value then
+      lib.optional ((value.mod or null) == mod) (value.props or { })
+      ++ lib.concatMap (modProps mod) (builtins.attrValues value)
+    else
+      [ ];
+  readLayout = home: name: builtins.fromJSON (builtins.readFile home.xdg.configFile."herdr-app/layouts/${name}.json".source);
+  jagpiBoardProps = home: modProps "jagpi-board" (readLayout home "jagpi");
+  usageBarProps = home: modProps "subscription-usage" (readLayout home "work-items");
+  remoteBoardProps = jagpiBoardProps enabled;
+  localBoardProps = jagpiBoardProps daemonHost;
+  usageProps = builtins.filter (p: (p.role or null) == "usage");
   files = enabled.xdg.configFile;
   keys = builtins.fromJSON (builtins.readFile files."herdr-app/keys.json".source);
   settings = builtins.fromJSON (builtins.readFile files."herdr-app/settings.json".source);
   theme = builtins.fromJSON (builtins.readFile files."herdr-app/themes/rose-pine.json".source);
-  workLayout = builtins.fromJSON (builtins.readFile files."herdr-app/layouts/work-items.json".source);
+  workLayout = readLayout enabled "work-items";
   workMod = builtins.fromJSON (builtins.readFile files."herdr-app/mods/work-items/mod.json".source);
   workItemsJs = builtins.readFile files."herdr-app/mods/work-items/main.js".source;
   managed = [
@@ -53,6 +77,8 @@ let
     "herdr-app/mods/space-folders/mod.json"
     "herdr-app/mods/space-folders/main.js"
     "herdr-app/layouts/main-issues.json"
+    "herdr-app/layouts/jagpi.json"
+    "herdr-app/layouts/jagpi.svg"
   ];
   results = {
     disabledHasNoConfig = builtins.all (name: !(disabled.xdg.configFile ? name)) managed;
@@ -73,8 +99,10 @@ let
       && keys.global."alt-shift-]" == "tab.next";
     preservedDefaults = keys.terminal.ctrl-shift-c == "terminal.copy"
       && keys.global.ctrl-shift-p == "app.palette";
-    herdrT3Keys = keys."layout:herdr-t3".ctrl-shift-a == "t3-tabs.view"
-      && keys."layout:herdr-t3".cmd-shift-b == "t3-chrome.sidebar";
+    herdrT3Keys = keys."layout:herdr-t3".cmd-shift-b == "t3-tabs.sidebar"
+      && keys."layout:herdr-t3".ctrl-shift-f == "t3-tabs.sidebar"
+      && keys."layout:herdr-t3".ctrl-shift-s == "t3-tabs.settle"
+      && keys."mod:t3-picker".ctrl-alt-x == "overlay.close";
     spaceFolders = lib.hasInfix ''"mod": "space-folders"'' (builtins.readFile files."herdr-app/layouts/main-folders.json".source)
       && keys."layout:main-folders".alt-shift-j == "space-folders.next"
       && keys."layout:main-folders".alt-shift-k == "space-folders.prev"
@@ -92,6 +120,35 @@ let
       && !(files ? "herdr-app/mods/issues/main.js")
       && !(files ? "herdr-app/mods/vitals/main.js")
       && !(disabled.home.activation ? herdrMods);
+    # jagpi's mod imports its siblings: copied, never linked.
+    jagpiBoardInstalled = lib.hasInfix "jagpi-board=" enabled.home.activation.herdrMods.data
+      && lib.hasInfix "integrations/herdr-app/mods/jagpi-board" enabled.home.activation.herdrMods.data
+      && !(files ? "herdr-app/mods/jagpi-board/main.js");
+    # Revive also needs its sibling files, so copy it without replacing the board.
+    reviveInstalled = lib.hasInfix "revive=" enabled.home.activation.herdrMods.data
+      && !(files ? "herdr-app/mods/revive/main.js")
+      && keys.global.ctrl-alt-r == "mod.open:revive"
+      && keys.global.cmd-shift-r == "mod.open:revive";
+    # Every jagpi-board block names the daemon's machine; roles stay.
+    jagpiBoardMachine =
+      let
+        props = remoteBoardProps;
+      in
+      builtins.any (p: !(p ? role)) props
+      && builtins.any (p: (p.role or null) == "top") props
+      && builtins.any (p: (p.role or null) == "tabs") props
+      && builtins.all (p: p.machine == "endeavour") props;
+    jagpiLocalLayout = builtins.all (p: !(p ? machine)) localBoardProps
+      && lib.hasInfix "jagpi-board=" daemonHost.home.activation.herdrMods.data;
+    jagpiUsageAllowlist =
+      let
+        remote = usageProps remoteBoardProps;
+        local = usageProps localBoardProps;
+      in
+      builtins.length remote == 1 && builtins.length local == 1
+      && (builtins.head remote).providers != [ ]
+      && (builtins.head remote).providers == (builtins.head local).providers
+      && builtins.all (p: (p.role or null) == "usage" || !(p ? providers)) (remoteBoardProps ++ localBoardProps);
     soundsDisabled = !settings.sounds.enabled;
     terminalFont = settings.font == "Source Code Pro";
     rosePine = settings.theme == "rose-pine" && theme.background == "#191724"
@@ -100,9 +157,14 @@ let
     noRuntimeFiles = builtins.all (name: !(lib.hasPrefix "herdr-app/" name) || builtins.elem name managed) (builtins.attrNames files);
     workItemsLayout = workLayout.id == "root"
       && workLayout.preview == "layouts/work-items.svg"
-      && lib.hasInfix ''"mod": "work-items"'' (builtins.readFile files."herdr-app/layouts/work-items.json".source)
-      && lib.hasInfix ''"mod": "work-agents"'' (builtins.readFile files."herdr-app/layouts/work-items.json".source)
-      && lib.hasInfix ''"mod": "subscription-usage"'' (builtins.readFile files."herdr-app/layouts/work-items.json".source);
+      && modProps "work-items" workLayout == [ { } ]
+      && modProps "work-agents" workLayout == [ { } ];
+    subscriptionUsageRoute = usageBarProps enabled == [ {
+      machine = "endeavour";
+      inherit (builtins.head (usageProps remoteBoardProps)) providers;
+    } ] && usageBarProps daemonHost == [ {
+      inherit (builtins.head (usageProps localBoardProps)) providers;
+    } ];
     workItemsMod = workMod.place == "none"
       # Each managed file links to its own store path, so a relative import
       # resolves outside the app folder and the app refuses the mod.

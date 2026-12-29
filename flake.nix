@@ -6,6 +6,20 @@
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
     nixos-hardware.url = "github:nixos/nixos-hardware";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
+    # Imports every file below a directory, except paths containing `/_`.
+    import-tree.url = "github:denful/import-tree";
+    alchemy-nix = {
+      url = "github:jordangarrison/alchemy-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    deploy-rs = {
+      url = "github:serokell/deploy-rs";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-darwin = {
       url = "github:LnL7/nix-darwin/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -31,6 +45,12 @@
       # inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    # Linux dictation: keep the release tag explicit; update it and the lock together.
+    hex = {
+      url = "github:anomalyco/hex/v3.8.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
     # Herdr app layout by JinJieBeWater. Source only; the herdr-app module
     # copies its mods and layout into ~/.config/herdr-app.
     herdr-t3 = {
@@ -61,6 +81,15 @@
       url = "github:mrolafsson/herdr-linear";
       flake = false;
     };
+    # Herdr app Revive, by dmazlum. Source only. Resumes the agent a herdr-core
+    # terminal lost to a reboot; the herdr-app module copies mods/revive and
+    # wires its pi extension, zsh block and Claude Code hooks. Pinned to a
+    # release tag because it runs in every shell start and agent session:
+    # read the release notes, then change the tag to update.
+    herdr-revive = {
+      url = "github:dmazlum/herdr-revive/v0.15.0";
+      flake = false;
+    };
     niri.url = "github:sodiboo/niri-flake";
     noctalia = {
       # Pinned to the last v4 (QML/quickshell) commit. v5 is a ground-up C++
@@ -82,28 +111,20 @@
       url = "github:DuskSystems/nix-zed-extensions";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    greenlight = {
-      url = "github:jordangarrison/greenlight";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    panko = {
-      url = "github:jordangarrison/panko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    drawl = {
-      url = "github:jordangarrison/drawl";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     tic-tac-toe-4-in-a-row = {
       url = "github:jordangarrison/tic-tac-toe-4-in-a-row";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    bingo = {
+      url = "github:jordangarrison/bingo";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    garage = {
+      url = "github:jordangarrison/garage";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     lakeline-cg = {
       url = "git+ssh://forgejo@forgejo.jordangarrison.dev/jordangarrison/cg.git";
-    };
-    grove = {
-      url = "github:MichaelVessia/grove";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Private flocasts repo — fetched over SSH, so `nh flake update` needs
     # GitHub SSH access (the daily update-flake-lock action can't touch it).
@@ -121,10 +142,6 @@
     };
     tuicr = {
       url = "github:agavra/tuicr";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    onwatch = {
-      url = "github:onllm-dev/onwatch";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     try = {
@@ -154,8 +171,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    maple = {
+      # Upstream v0.3.6 currently packages the v0.3.5 binary bundle.
+      url = "github:MapleTechLabs/maple/v0.3.6";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Agent skill sources (plain SKILL.md trees, consumed by
-    # programs.agent-skills.external in users/jordangarrison/home.nix).
+    # programs.agent-skills.external in features/agents/).
     # Skills for CLIs we package come from the package itself instead, so
     # skill and CLI versions stay in step.
     anthropic-skills = {
@@ -182,16 +205,14 @@
       url = "github:cathrynlavery/diagram-design";
       flake = false;
     };
-    lavish-axi = {
-      url = "github:kunchenguid/lavish-axi";
+    # Cursor's plugin repo. Only pstack/skills is used (poteto's pstack,
+    # MIT); the plugin's agents/ and Cursor rules are not installed.
+    cursor-plugins = {
+      url = "github:cursor/plugins";
       flake = false;
     };
     mattpocock-skills = {
       url = "github:mattpocock/skills";
-      flake = false;
-    };
-    obsidian-skills = {
-      url = "github:kepano/obsidian-skills";
       flake = false;
     };
     readwise-skills = {
@@ -200,677 +221,10 @@
     };
   };
 
-  outputs =
-    inputs@{
-      self,
-      nixpkgs,
-      nixpkgs-stable,
-      nixpkgs-master,
-      nixos-hardware,
-      nix-darwin,
-      home-manager,
-      nvf,
-      aws-tools,
-      aws-use-sso,
-      hubctl,
-      llm-agents,
-      niri,
-      noctalia,
-      sweet-nothings,
-      focus-fox,
-      firefox-nightly,
-      nix-zed-extensions,
-      greenlight,
-      panko,
-      drawl,
-      tic-tac-toe-4-in-a-row,
-      lakeline-cg,
-      grove,
-      floai,
-      jagpi,
-      tuicr,
-      warp-preview,
-      grok-bot,
-      sre-claude-auto-runner,
-      disko,
-      isp-snitch,
-      # Skill sources are only read through `inputs` (home.nix).
-      ...
-    }:
-    {
-      nixosModules.bb = ./modules/nixos/bb.nix;
-      homeManagerModules.bb-desktop = ./modules/home/bb-desktop;
-
-      packages.x86_64-linux.bb-desktop =
-        let
-          pkgs = import nixpkgs { system = "x86_64-linux"; };
-        in
-        pkgs.callPackage ./packages/bb-desktop { };
-
-      checks.x86_64-linux.bb-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "bb-module-tests" {
-          results = builtins.toJSON (import ./tests/bb-module.nix { flake = self; });
-        } ''
-          printf '%s\n' "$results" > "$out"
-        '';
-
-      checks.x86_64-linux.t3code-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "t3code-module-tests" {
-          results = builtins.toJSON (import ./tests/t3code-module.nix { flake = self; });
-        } ''
-          printf '%s\n' "$results" > "$out"
-        '';
-
-      checks.x86_64-linux.hermes-module =
-        self.nixosConfigurations.endeavour.pkgs.runCommand "hermes-module-tests" {
-          results = builtins.toJSON (import ./tests/hermes-module.nix { flake = self; });
-        } ''
-          printf '%s\n' "$results" > "$out"
-        '';
-
-      checks.x86_64-linux.hermes-runtime = import ./tests/hermes-runtime.nix {
-        inherit (self.nixosConfigurations.endeavour) pkgs config;
-      };
-
-      checks.x86_64-linux.pi-extensions =
-        nixpkgs.legacyPackages.x86_64-linux.callPackage ./tests/pi-extensions { };
-
-      nixosConfigurations = {
-        "endeavour" = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/zed-extensions-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/orca-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/brave-overlay.nix
-            ./modules/tea-overlay.nix
-            ./modules/day-dashboard-overlay.nix
-            ./modules/nixos/common.nix
-            ./modules/nixos/brother-printer.nix
-            ./modules/nixos/lan.nix
-            ./modules/nixos/gnome-desktop.nix
-            ./modules/nixos/niri-desktop.nix
-            ./modules/nixos/fonts.nix
-            ./modules/nixos/audio/pipewire.nix
-            ./modules/nixos/audio/speech-dispatcher.nix
-            ./modules/nixos/development.nix
-            ./modules/nixos/searx.nix
-            ./modules/super-productivity/server.nix
-            ./modules/super-productivity/app.nix
-            ./modules/nixos/postgres.nix
-            ./modules/nixos/greenlight.nix
-            ./modules/nixos/panko.nix
-            ./modules/nixos/agentsview.nix
-            ./modules/nixos/onwatch.nix
-            ./modules/nixos/collie.nix
-            ./modules/nixos/executor.nix
-            ./modules/nixos/isp-snitch.nix
-            ./modules/nixos/norish.nix
-            ./modules/nixos/hermes.nix
-            ./modules/nixos/bb.nix
-            ./modules/nixos/drawl.nix
-            ./modules/nixos/tic-tac-toe-4-in-a-row.nix
-            ./modules/nixos/cloudflared.nix
-            ./modules/nixos/nginx.nix
-            ./modules/nixos/jellyfin.nix
-            ./modules/nixos/home-assistant.nix
-            ./modules/nixos/forgejo.nix
-            ./modules/nixos/forgejo-runner.nix
-            ./modules/nixos/virtualization.nix
-            ./modules/nixos/freerdp.nix
-            ./modules/nixos/blocky.nix
-            ./modules/nixos/lakeline-cg.nix
-            ./modules/nixos/sre-claude-auto-runner.nix
-            ./modules/nixos/day-dashboard.nix
-            ./users/jordangarrison/nixos.nix
-            ./users/mikayla/nixos.nix
-            ./users/jane/nixos.nix
-            ./users/isla/nixos.nix
-            ./hosts/endeavour/configuration.nix
-            nixos-hardware.nixosModules.msi-b550-a-pro
-            nixos-hardware.nixosModules.common-gpu-amd
-            home-manager.nixosModules.home-manager
-            ./modules/home/defaults.nix
-            greenlight.nixosModules.default
-            panko.nixosModules.default
-            drawl.nixosModules.default
-            tic-tac-toe-4-in-a-row.nixosModules.default
-            lakeline-cg.nixosModules.default
-            isp-snitch.nixosModules.default
-            (
-              let
-                # Single source of truth for the day-dashboard's shared knobs.
-                # The NixOS module (state dirs + vhost) and the Home Manager
-                # generator both need the same stateDir/dismissPort/user;
-                # declare them once here and pass them to both call sites so
-                # they can't silently drift out of sync.
-                dayDashboard = {
-                  stateDir = "/var/lib/day-dashboard";
-                  dismissPort = 8846;
-                  user = "jordangarrison";
-                };
-              in
-              {
-              # Configure users for endeavour
-              users.jordangarrison = {
-                enable = true;
-                username = "jordangarrison";
-                homeDirectory = "/home/jordangarrison";
-                apps = {
-                  slack.enable = true;
-                  spotify.enable = true;
-                  discord.enable = true;
-                  signal.enable = true;
-                  obs.enable = true;
-                  obsidian.enable = true;
-                  todoist.enable = true;
-                  nextcloud.enable = true;
-                  deskflow.enable = true;
-                  codex.enable = true;
-                  t3code.enable = true;
-                  codiff.enable = true;
-                  plannotator.enable = true;
-                  google-cloud-sdk.enable = true;
-                  azure-cli.enable = true;
-                  okta.enable = true;
-                  pup.enable = true;
-                  namespace.enable = true;
-                  handy.enable = true;
-                  herdr.enable = true;
-                  herdr-app.enable = true;
-                  work.enable = true;
-                  aikido.enable = true;
-                  floai.enable = true;
-                  grok-bot.enable = true;
-                };
-              };
-
-              users.mikayla = {
-                enable = true;
-                homeDirectory = "/home/mikayla";
-              };
-
-              users.jane = {
-                enable = true;
-                homeDirectory = "/home/jane";
-              };
-
-              users.isla = {
-                enable = true;
-                homeDirectory = "/home/isla";
-              };
-
-              # Enable virtualization with virt-manager
-              virtualization.virt-manager = {
-                enable = true;
-                users = [ "jordangarrison" ];
-              };
-
-              # bb owns its server + host daemon; Nix owns its version.
-              services.bb = {
-                enable = true;
-                user = "jordangarrison";
-                environment.BB_APP_URL = "https://bb.jordangarrison.dev";
-                providers = {
-                  cursor.enable = true;
-                  codex.enable = true;
-                  pi.enable = true;
-                  claude.enable = true;
-                };
-              };
-
-              # Enable FreeRDP
-              services.freerdp.enable = true;
-
-              # Enable DNS-level ad blocking
-              services.dns-blocking.enable = true;
-
-              # Super Productivity: sync server + web app, and the desktop app.
-              services.super-productivity.enable = true;
-              programs.super-productivity.enable = true;
-
-              # Hourly private personal day/work dashboard (06:00–21:00).
-              # This enables the system side: state dirs + the private nginx
-              # vhost (needs a `day.jordangarrison.dev` A record → 100.118.65.11
-              # Tailscale). The generator itself is a Home Manager *user*
-              # service (below) so it can reach the login keyring for Pi MCP +
-              # gws. See packages/day-dashboard/README.md.
-              services.day-dashboard = {
-                enable = true;
-                inherit (dayDashboard) stateDir dismissPort user;
-              };
-
-              # Import home modules for jordangarrison on endeavour
-              home-manager.users.jordangarrison.imports = [
-                ./modules/home/niri
-                ./modules/home/orca
-                ./modules/home/tea
-                ./modules/home/yazi
-                ./modules/home/day-dashboard
-                ./hosts/endeavour/jagpi.nix
-              ];
-
-              # The generator runs as a systemd --user service (needs the login
-              # keyring for Pi MCP + gws); the system module above owns the
-              # private nginx vhost and served directory.
-              home-manager.users.jordangarrison.services.day-dashboard = {
-                enable = true;
-                inherit (dayDashboard) stateDir dismissPort;
-                # Confluence collector needs a token file too (see README);
-                # this only points it at the right Atlassian site.
-                environment.DAY_DASHBOARD_CONFLUENCE_BASE =
-                  "https://flocasts.atlassian.net/wiki";
-              };
-
-              home-manager.users.jordangarrison.programs.orca.enable = false;
-
-              # Configure tea CLI for Forgejo access
-              home-manager.users.jordangarrison.programs.tea = {
-                enable = true;
-                logins.endeavour = {
-                  url = "https://forgejo.jordangarrison.dev";
-                  user = "jordangarrison";
-                  default = true;
-                  tokenFile = "/home/jordangarrison/.config/tea/endeavour-token";
-                  sshHost = "forgejo.jordangarrison.dev";
-                  sshKey = "~/.ssh/id_ed25519";
-                  sshAgent = true;
-                };
-              };
-            }
-            )
-          ];
-
-        };
-        "opportunity" = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/zed-extensions-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/orca-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/brave-overlay.nix
-            ./modules/nixos/common.nix
-            ./modules/nixos/brother-printer.nix
-            ./modules/nixos/lan.nix
-            ./modules/nixos/gnome-desktop.nix
-            # ./modules/nixos/hyprland-desktop.nix  # Disabled in favor of Niri
-            ./modules/nixos/niri-desktop.nix
-            { gbg-config.machine.type = "laptop"; }
-            ./modules/nixos/fonts.nix
-            ./modules/nixos/audio/pipewire.nix
-            ./modules/nixos/audio/speech-dispatcher.nix
-            ./modules/nixos/development.nix
-            ./modules/nixos/bb.nix
-            ./modules/nixos/virtualization.nix
-            ./modules/nixos/tablet-mode.nix
-            ./users/jordangarrison/nixos.nix
-            ./users/mikayla/nixos.nix
-            ./users/jane/nixos.nix
-            ./users/isla/nixos.nix
-            ./hosts/opportunity/configuration.nix
-            ./modules/super-productivity/app.nix
-            nixos-hardware.nixosModules.framework-12-13th-gen-intel
-            home-manager.nixosModules.home-manager
-            ./modules/home/defaults.nix
-            {
-              # Configure users for opportunity
-              users.jordangarrison = {
-                enable = true;
-                username = "jordangarrison";
-                homeDirectory = "/home/jordangarrison";
-                # super/alt swap is handled per-device by interception-tools
-                # (see hosts/opportunity/configuration.nix). Compositor-level
-                # XKB swap is off so QMK/external boards aren't double-swapped.
-                swapSuperAlt = false;
-                apps = {
-                  slack.enable = true;
-                  spotify.enable = true;
-                  discord.enable = true;
-                  signal.enable = true;
-                  obs.enable = true;
-                  obsidian.enable = true;
-                  todoist.enable = true;
-                  nextcloud.enable = true;
-                  codex.enable = true;
-                  t3code.enable = true;
-                  codiff.enable = true;
-                  plannotator.enable = true;
-                  google-cloud-sdk.enable = true;
-                  okta.enable = true;
-                  pup.enable = true;
-                  handy.enable = true;
-                  herdr.enable = true;
-                  herdr-app.enable = true;
-                  work.enable = true;
-                  grok-bot.enable = true;
-                };
-              };
-
-              users.mikayla = {
-                enable = true;
-                homeDirectory = "/home/mikayla";
-              };
-
-              users.jane = {
-                enable = true;
-                homeDirectory = "/home/jane";
-              };
-
-              users.isla = {
-                enable = true;
-                homeDirectory = "/home/isla";
-              };
-
-              # Import niri and tablet-mode home modules for jordangarrison on opportunity
-              home-manager.users.jordangarrison.imports = [
-                ./modules/home/niri
-                ./modules/home/orca
-                ./modules/home/tablet-mode
-                ./modules/home/yazi
-              ];
-
-              home-manager.users.jordangarrison.programs.orca.enable = false;
-
-              # Enable virtualization with virt-manager
-              virtualization.virt-manager = {
-                enable = true;
-                users = [ "jordangarrison" ];
-              };
-
-              # Enable tablet mode for Framework 12 touchscreen
-              tablet-mode.enable = true;
-
-              programs.super-productivity.enable = true;
-
-              # Desktop app is a client. This daemon runs tasks for the server
-              # on endeavour. Enroll once with bb-host-enroll; see docs/runbooks/bb.md.
-              services.bb = {
-                enable = true;
-                role = "host";
-                user = "jordangarrison";
-                serverUrl = "https://bb.jordangarrison.dev";
-                # The desktop app binds its own daemon to 38887.
-                hostDaemonPort = 38888;
-                providers = {
-                  cursor.enable = true;
-                  codex.enable = true;
-                  pi.enable = true;
-                  claude.enable = true;
-                };
-              };
-            }
-          ];
-
-        };
-        "voyager" = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/brave-overlay.nix
-            ./modules/nixos/common.nix
-            ./modules/nixos/brother-printer.nix
-            ./modules/nixos/lan.nix
-            ./modules/nixos/gnome-desktop.nix
-            # "desktop" despite being a MacBook: treated as an always-on server
-            # because S3 permanently kills the SD reader backing /data (no
-            # software recovery, only a cold power-off). This disables suspend
-            # and GDM auto-suspend. See hosts/voyager/configuration.nix.
-            { gbg-config.machine.type = "desktop"; }
-            # ./modules/nixos/hyprland-desktop.nix  # Disabled - voyager uses GNOME only
-            ./modules/nixos/fonts.nix
-            ./modules/nixos/audio/pipewire.nix
-            ./modules/nixos/audio/speech-dispatcher.nix
-            ./modules/nixos/development.nix
-            ./users/jordangarrison/nixos.nix
-            ./users/mikayla/nixos.nix
-            ./users/jane/nixos.nix
-            ./users/isla/nixos.nix
-            ./hosts/voyager/configuration.nix
-            ./modules/super-productivity/app.nix
-            inputs.disko.nixosModules.disko
-            (import ./hosts/voyager/disko.nix { })
-            nixos-hardware.nixosModules.apple-macbook-pro-12-1
-            home-manager.nixosModules.home-manager
-            ./modules/home/defaults.nix
-            {
-              programs.super-productivity.enable = true;
-
-              # Configure users for voyager
-              users.jordangarrison = {
-                enable = true;
-              };
-
-              users.mikayla = {
-                enable = true;
-                homeDirectory = "/home/mikayla";
-              };
-
-              users.jane = {
-                enable = true;
-                homeDirectory = "/home/jane";
-              };
-
-              users.isla = {
-                enable = true;
-                homeDirectory = "/home/isla";
-              };
-            }
-          ];
-
-        };
-        # Installer ISO for voyager: minimal live CD + the full voyager
-        # closure + a guided install script. Built via packages.voyager-iso.
-        "voyager-installer" = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = {
-            inherit inputs;
-            voyagerToplevel = self.nixosConfigurations.voyager.config.system.build.toplevel;
-            voyagerDiskoScript = self.nixosConfigurations.voyager.config.system.build.diskoScript;
-          };
-          modules = [
-            "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
-            ./hosts/voyager/installer.nix
-          ];
-        };
-        "discovery" = nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/brave-overlay.nix
-            ./modules/nixos/common.nix
-            ./modules/nixos/brother-printer.nix
-            ./modules/nixos/lan.nix
-            ./modules/nixos/gnome-desktop.nix
-            ./modules/nixos/fonts.nix
-            ./modules/nixos/audio/pipewire.nix
-            ./modules/nixos/audio/speech-dispatcher.nix
-            ./users/jordangarrison/nixos.nix
-            ./users/mikayla/nixos.nix
-            ./users/jane/nixos.nix
-            ./users/isla/nixos.nix
-            ./hosts/discovery/configuration.nix
-            ./modules/super-productivity/app.nix
-            nixos-hardware.nixosModules.common-cpu-amd
-            nixos-hardware.nixosModules.common-pc-ssd
-            home-manager.nixosModules.home-manager
-            ./modules/home/defaults.nix
-            {
-              programs.super-productivity.enable = true;
-
-              # Configure users for discovery
-              users.jordangarrison = {
-                enable = true;
-                username = "jordangarrison";
-                homeDirectory = "/home/jordangarrison";
-              };
-
-              users.mikayla = {
-                enable = true;
-                homeDirectory = "/home/mikayla";
-              };
-
-              users.jane = {
-                enable = true;
-                homeDirectory = "/home/jane";
-              };
-
-              users.isla = {
-                enable = true;
-                homeDirectory = "/home/isla";
-              };
-            }
-          ];
-        };
-      };
-
-      darwinConfigurations = {
-        "H952L3DPHH" = nix-darwin.lib.darwinSystem {
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/nixos/emacs.nix
-            ./modules/nixos/fonts.nix
-            ./hosts/flomac/configuration.nix
-            ./modules/super-productivity/app.nix
-            home-manager.darwinModules.home-manager
-            ./modules/home/defaults.nix
-            {
-              nix.enable = false;
-              programs.super-productivity.enable = true;
-              nixpkgs.config.allowUnfree = true;
-              home-manager = {
-                users."jordan.garrison" = import ./users/jordangarrison/home-darwin.nix;
-                extraSpecialArgs = {
-                  inherit inputs;
-                  username = "jordan.garrison";
-                  homeDirectory = "/Users/jordan.garrison";
-                  userApps = {
-                    # Same llm-agents release as the other hosts. Do not add the
-                    # Homebrew cask; its updater would drift ahead of the server.
-                    t3code.enable = true;
-                    azure-cli.enable = true;
-                    plannotator.enable = true;
-                    pup.enable = true;
-                    namespace.enable = true;
-                    herdr.enable = true;
-                    herdr-app.enable = true;
-                    work.enable = true;
-                    aikido.enable = true;
-                    floai.enable = true;
-                  };
-                };
-              };
-              users.users."jordan.garrison" = {
-                home = "/Users/jordan.garrison";
-              };
-            }
-          ];
-        };
-      };
-
-      # Ubuntu/WSL configuration
-      homeConfigurations = {
-        "jordangarrison@normandy" = home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            localSystem.system = "x86_64-linux";
-            config.allowUnfree = true;
-          };
-          modules = [
-            ./modules/stable-overlay.nix
-            ./modules/master-overlay.nix
-            ./modules/ralph-overlay.nix
-            ./modules/scripts-overlay.nix
-            ./modules/llm-agents-overlay.nix
-            ./modules/okta-cli-client-overlay.nix
-            ./modules/readwise-cli-overlay.nix
-            ./modules/varlock-overlay.nix
-            ./modules/pup-overlay.nix
-            ./modules/namespace-cli-overlay.nix
-            ./modules/sidecar-overlay.nix
-            ./modules/codiff-overlay.nix
-            ./modules/plannotator-overlay.nix
-            ./modules/stack-cli-overlay.nix
-            ./modules/brave-overlay.nix
-            ./users/jordangarrison/home.nix
-          ];
-          extraSpecialArgs = {
-            inherit inputs;
-            username = "jordangarrison";
-            homeDirectory = "/home/jordangarrison";
-            # Module-arg defaults (`userApps ? { }`) are ignored by the module
-            # system — the arg must be provided, as nixos.nix and the darwin
-            # config both do. No optional apps on the WSL box.
-            userApps = { };
-          };
-        };
-      };
-
-      packages.x86_64-linux.voyager-iso =
-        self.nixosConfigurations.voyager-installer.config.system.build.isoImage;
-    };
+  # Every .nix file below these directories is a flake-parts module and is
+  # imported automatically. See docs/architecture.md.
+  outputs = inputs: inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+    systems = [ ];
+    imports = map inputs.import-tree [ ./flake ./features ./hosts ];
+  };
 }

@@ -19,7 +19,7 @@ let
   linuxHome = name: flake.nixosConfigurations.${name}.config.home-manager.users.jordangarrison;
   results = {
     enabled = server.enable;
-    currentServerVersion = server.package.version == "0.108.0";
+    supportedServerVersion = lib.versionAtLeast server.package.version "0.108.0";
     matchingLinuxDesktopVersions = lib.all (name: currentDesktop (linuxHome name)) [
       "endeavour" "discovery" "opportunity"
     ];

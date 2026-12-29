@@ -1,4 +1,4 @@
-// Regression tests for modules/home/pi/extensions/compact-until.ts. Run with
+// Regression tests for features/agents/pi/extensions/compact-until.ts. Run with
 // `nix build .#checks.x86_64-linux.pi-extensions`, which lays the extension
 // out next to this file and a node_modules with the real pi-tui.
 import assert from "node:assert/strict";

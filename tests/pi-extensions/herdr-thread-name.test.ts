@@ -1,4 +1,4 @@
-// Tests for modules/home/pi/extensions/herdr-thread-name.ts.
+// Tests for features/agents/pi/extensions/herdr-thread-name.ts.
 // Run with `nix build .#checks.x86_64-linux.pi-extensions`.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";

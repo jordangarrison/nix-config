@@ -1,3 +1,3 @@
 {
-  features.vscode.home.userApps.vscode.enable = true;
+  features.vscode.home.programs.vscode.enable = true;
 }

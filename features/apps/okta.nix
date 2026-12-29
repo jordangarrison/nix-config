@@ -1,3 +1,5 @@
 {
-  features.okta.home.userApps.okta.enable = true;
+  features.okta.home = { pkgs, ... }: {
+    home.packages = [ pkgs.okta-cli-client ];
+  };
 }

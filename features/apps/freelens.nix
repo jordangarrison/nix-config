@@ -1,3 +1,5 @@
 {
-  features.freelens.home.userApps.freelens.enable = true;
+  features.freelens.home = { pkgs, ... }: {
+    home.packages = [ pkgs.freelens-bin ];
+  };
 }

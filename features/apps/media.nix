@@ -1,6 +1,10 @@
 {
-  features.media.home.userApps = {
-    spotify.enable = true;
-    obs.enable = true;
+  features.media = {
+    home = { pkgs, ... }: {
+      home.packages = [ pkgs.spotify ];
+    };
+    homeLinux = { pkgs, ... }: {
+      home.packages = [ pkgs.obs-studio ];
+    };
   };
 }

@@ -8,6 +8,8 @@
         pkgs.stable.nextcloud-client
       ];
     };
-    home.userApps.todoist.enable = true;
+    home = { pkgs, ... }: {
+      home.packages = [ pkgs.todoist ]; # CLI
+    };
   };
 }

@@ -1,4 +1,4 @@
-# Managed by Home Manager (modules/home/tuicr).
+# Managed by Home Manager (features/shell/tuicr.nix).
 # Theme follows the desktop color-scheme, matching ghostty
 # (dark: Rose Pine, light: Rose Pine Dawn). Both are local themes
 # in the sibling themes/ directory.

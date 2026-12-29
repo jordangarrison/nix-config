@@ -1,3 +1,5 @@
 {
-  features.trilium-desktop.home.userApps.trilium.enable = true;
+  features.trilium-desktop.home = { pkgs, ... }: {
+    home.packages = [ pkgs.trilium-desktop ];
+  };
 }

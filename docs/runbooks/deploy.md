@@ -24,15 +24,25 @@ nix run .#deploy-always-on-hc -- --build-only  # Local checks; no target contact
 nix run .#deploy-always-on-hc -- --no-mac      # Linux only
 ```
 
-**Operator only:** `nix run .#deploy-always-on-hc -- --no-mac --yes` (T3:
-**Deploy Linux fleet (HEAD, --yes)**) approves switching at launch. After all
-Linux live tests pass, it switches immediately without pausing for inspection.
-It cannot be combined with Mac deployment or `--build-only`. Agents must use
-the prompted path and wait for approval after live tests.
+Add `--all` to include Opportunity in the same preflight, live tests and
+switch decision. If the laptop is offline, preflight stops before activation.
+Spirit stays manual. Omit `--all` to deploy without the laptop.
+
+```bash
+nix run .#deploy-always-on-hc -- --all               # One switch prompt
+nix run .#deploy-always-on-hc -- --all --yes         # Operator: include Mac
+nix run .#deploy-always-on-hc -- --all --no-mac --yes # Operator: Linux only
+```
+
+**Operator only:** `--yes` pre-approves switching the selected hosts after
+all builds and Linux live tests pass. It skips the fleet question, not Mac
+sudo or Homebrew prompts. Stay attached for the Mac. It cannot be combined
+with `--build-only`. Agents must use the prompted path and wait for approval
+after live tests.
 
 For an explicit flake or to include local edits in Linux development, the
 original foreground command is still available:
-`nix run .#deploy-always-on -- [--build-only] [--no-mac] [flake]`. Use it only
+`nix run .#deploy-always-on -- [--build-only] [--all] [--no-mac] [flake]`. Use it only
 in a terminal that will survive activation. The hc launcher accepts flags only.
 
 ## Deploy from T3 Code or jagpi
@@ -97,6 +107,7 @@ because the first agent disappeared.
 | discovery | `jordangarrison@discovery` | Jordan confirmed this is an always-on machine. Tailscale MagicDNS name. |
 | curiosity | `jordangarrison@curiosity.owl-yo.ts.net` | Raspberry Pi 4 TV kiosk. |
 | perseverance | `jordangarrison@perseverance.owl-yo.ts.net` | Raspberry Pi 3B+ network monitor. |
+| opportunity | `jordangarrison@opportunity.owl-yo.ts.net` | Laptop, only with `--all`. Shares a lock with `deploy-opportunity`. |
 | endeavour | `jordangarrison@localhost` | Always-on workstation and home-services host; also the build/deploy machine. |
 | H952L3DPHH / flomac | `jordan.garrison@h952l3dphh` | Work Mac; attended `nh darwin` over TTY-backed SSH, **not deploy-rs**. Optional with `--no-mac`. |
 
@@ -112,9 +123,6 @@ Excluded deliberately:
 - **spirit** remains a manual deploy-rs target until it is online and verified.
 - **voyager** currently runs Omarchy, per Jordan. Its NixOS configuration,
   including its no-suspend and `machine.type = "desktop"` invariants, is untouched.
-- **opportunity** is a laptop, not part of this always-on fleet. It is a manual
-  deploy-rs target at `opportunity.owl-yo.ts.net`, deployed with
-  `nix run .#deploy-opportunity` (see below). Bootstrap Nix trust first.
   **Do not run bare `deploy` or `deploy .`: upstream selects every deploy-rs node,
   including the laptop, without the wrapper's confirmation gate.**
 - **jordangarrison@normandy** is standalone Home Manager on WSL/Ubuntu.
@@ -134,7 +142,7 @@ Excluded deliberately:
 2. **Build locally**: build `deploy-schema`, `deploy-activate`, `deploy-policy`,
    and `deploy-wrapper`. The activation check depends on **full Linux system
    closures for all deploy-rs targets**, not Darwin. A build failure on
-   opportunity or spirit can block this preflight, but neither is contacted. Nix distributed builders are disabled for this phase.
+   opportunity or spirit can block this local check even if not selected. Nix distributed builders are disabled for this phase.
    No fleet target is contacted during this local build.
 3. Read each enabled target's hostname and `/run/current-system` over SSH. A wrong
    hostname or failed connection stops the command before Linux live tests.
@@ -148,7 +156,7 @@ Excluded deliberately:
    built snapshot. Closures are copied over SSH and each Linux host runs
    `switch-to-configuration test`. **This changes running services now.**
    Darwin has no equivalent `--test` and is never in this loop.
-6. Unless pre-approved with `--no-mac --yes`, stop after successful tests at the **`[y/N]`** gate. Inspect
+6. Unless pre-approved with `--yes`, stop after successful tests at the **`[y/N]`** gate. Inspect
    services before answering. Only Yes runs the Linux `deploy` switches for the
    tested snapshot, updating boot loaders, followed by the Mac's **TTY-backed
    `nh darwin switch --no-nom`**, for the same published revision. Enter the Mac's
@@ -279,7 +287,7 @@ nix run .#deploy-opportunity -- --build-only
 The wrapper pins one immutable snapshot, builds `opportunity`'s system profile
 locally, records the current system and manual recovery command over SSH, runs
 `deploy --test`, and asks once before switching and updating the boot loader.
-No `--yes` or unattended mode exists. Inspect system and user failed units and
+This standalone command always prompts. For one fleet decision, use `--all` instead. Inspect system and user failed units and
 the desktop session before answering `y`.
 
 Read the live-test/profile and manual recovery limits below before either phase.

@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-include_mac=true
 build_only=false
 assume_yes=false
 for arg in "$@"; do
   case "$arg" in
-    --no-mac) include_mac=false ;;
+    --no-mac|--all) ;;
     --build-only) build_only=true ;;
     --yes) assume_yes=true ;;
     -h|--help)
       cat <<'EOF'
-Usage: deploy-always-on-hc [--no-mac [--yes]] [--build-only]
+Usage: deploy-always-on-hc [--all] [--no-mac] [--yes] [--build-only]
 
 Launch deploy-always-on from committed HEAD on endeavour, ignoring local edits.
 Default: live-test Linux, then ask before switching Linux and the Mac.
 --no-mac skips the Mac. --build-only runs local checks without contacting hosts.
---no-mac --yes pre-approves the Linux switch after successful live tests.
+--all includes Opportunity before Endeavour. Spirit remains manual.
+--yes pre-approves all selected switches after live tests. Mac sudo can still prompt.
 Attach automatically in a terminal; T3 Code and jagpi print the attach command.
 EOF
       exit 0 ;;
     *) echo "Unknown argument: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
-if $assume_yes && { $include_mac || $build_only; }; then
-  echo '--yes requires --no-mac and cannot be combined with --build-only.' >&2
+if $assume_yes && $build_only; then
+  echo '--yes cannot be combined with --build-only.' >&2
   exit 2
 fi
 

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(sys.argv[1]) if len(sys.argv) > 1 else (
-    Path(__file__).resolve().parents[1] / "modules/home/wlr-which-key/audio-switch.sh"
+    Path(__file__).resolve().parents[1] / "features/desktop/wlr-which-key/audio-switch.sh"
 )
 
 FAKE = r'''#!/usr/bin/env python3

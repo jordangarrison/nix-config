@@ -1,21 +1,18 @@
 # Raspberry Pi 4 (8 GB) — self-hosted services node and TV kiosk.
-{ ... }:
+{ config, ... }: {
+  hosts.nixos.curiosity = {
+    features = with config.features; [
+      raspberry-pi deploy-target host-telemetry kiosk
+    ];
 
-{
-  imports = [
-    ../../modules/nixos/raspberry-pi.nix
-    ../../modules/nixos/deploy-target.nix
-    ../../modules/nixos/host-telemetry.nix
-    ../../modules/nixos/kiosk.nix
-  ];
+    module = { ... }: {
+      networking.hostName = "curiosity";
 
-  networking.hostName = "curiosity";
-
-  services.hostTelemetry.enable = true;
-
-  services.tvKiosk = {
-    enable = true;
-    url = "https://hub.garrisonsbygrace.com";
-    outputMode = "1920x1080@60Hz";
+      services.tvKiosk = {
+        enable = true;
+        url = "https://hub.garrisonsbygrace.com";
+        outputMode = "1920x1080@60Hz";
+      };
+    };
   };
 }

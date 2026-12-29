@@ -5,7 +5,7 @@ copies `Hex.app` without fixups or re-signing, so macOS can keep recognizing
 Anomaly's signing identity across rebuilds and releases. It requires macOS 15
 or later. This is not nixpkgs' `hex` hex dump utility.
 
-Only `users/jordangarrison/home-darwin.nix` installs this package. Home Manager's
+Only `features/desktop/hex/default.nix` installs this package. Home Manager's
 existing `copyApps` installs a real, writable bundle at:
 
 ```text

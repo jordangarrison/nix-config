@@ -1,7 +1,7 @@
 # Flashing a Raspberry Pi
 
 This repo provides a shared headless NixOS base for Raspberry Pi 3 and 4
-(`modules/nixos/raspberry-pi.nix`) and a one-command SD card flasher
+(`features/system/raspberry-pi.nix`) and a one-command SD card flasher
 (`packages/flash-rpi/flash-rpi.sh`).
 
 ## Prerequisites (on `endeavour`)
@@ -60,9 +60,9 @@ What `flash-rpi` does:
      plain runtime `nixosConfiguration` does not. If you later boot from USB
      or need early-boot networking, add the required `boot.initrd.availableKernelModules`
      to the host config.
-2. Add `<name>` to `nixosConfigurations` (importing
-   `./modules/nixos/raspberry-pi.nix` and, when wiring into `deploy.nodes`,
-   `./modules/nixos/deploy-target.nix`) and expose
+2. Define `hosts.nixos.<name>` in that file (listing the features
+   `raspberry-pi` and, when wiring into `deploy.nodes`,
+   `deploy-target`) and expose
    `packages.aarch64-linux.<name>-sd-image`.
 3. Flash with `nix run .#flash-rpi -- <name>` or deploy updates over Tailscale
    with `deploy-rs`.

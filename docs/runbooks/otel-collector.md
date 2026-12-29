@@ -1,7 +1,7 @@
 # Fleet & endeavour telemetry collector
 
-`modules/nixos/host-telemetry.nix` (NixOS) and `modules/darwin/host-telemetry.nix`
-(macOS) provide the shared always-on OTel collector across `endeavour`,
+`features/system/host-telemetry/` (`nixos.nix` for NixOS, `darwin.nix` for
+macOS) provides the shared always-on OTel collector across `endeavour`,
 `opportunity`, `discovery`, and `H952L3DPHH`. Remote hosts listen on loopback
 `127.0.0.1:4318` (HTTP) and `127.0.0.1:4317` (gRPC), collect `hostmetrics`
 (and `journald` on NixOS), auto-wire `T3CODE_OTLP_*_URL`, and ship over
@@ -11,8 +11,8 @@ Tailscale HTTPS to `https://maple.jordangarrison.dev` (or any pluggable
 ## Add a new host
 
 1. **Enable the module** in the host's configuration:
-   - **NixOS** (`hosts/<name>/configuration.nix`): import `../../modules/nixos/host-telemetry.nix` and set `services.hostTelemetry.enable = true;` (add `t3code.enable = true;` if T3 Code is installed).
-   - **macOS** (`hosts/<name>/configuration.nix`): import `../../modules/darwin/host-telemetry.nix` and set `services.hostTelemetry = { enable = true; hostName = "<name>"; };` (plus `t3code.enable = true;` if needed).
+   - **NixOS** (`hosts/<name>/configuration.nix`): list the `host-telemetry` feature (add `services.hostTelemetry.t3code.enable = true;` if T3 Code is installed).
+   - **macOS** (`hosts/<name>/configuration.nix`): list the `host-telemetry` feature and set `services.hostTelemetry.hostName = "<name>";` (plus `t3code.enable = true;` if needed).
 2. **Deploy** the host. Until the ingest key exists, NixOS stays cleanly dormant (`ConditionPathExists`) and macOS waits via `KeepAlive.PathState`.
 3. **Copy the ingest key** from `endeavour` without printing it to stdout/logs:
    - **NixOS:**
@@ -37,7 +37,7 @@ Tailscale HTTPS to `https://maple.jordangarrison.dev` (or any pluggable
    - **macOS:** `launchctl list | grep opentelemetry-collector`, `lsof -nP -iTCP:4317,4318 -sTCP:LISTEN`, and `tail ~/Library/Logs/opentelemetry-collector/stderr.log`.
 5. **Update tests** in `tests/otel-collector-module.nix` if the host should be covered by the fleet check.
 
-`modules/nixos/otel-collector.nix` extends the shared base for `endeavour` with
+`features/services/otel-collector.nix` extends the shared base for `endeavour` with
 local Maple loopback wiring, `/mnt/gemini` metrics, and system/nginx logs. It also relays the personal self-hosted
 Executor's OTLP signals from Docker. Datadog and the Claude Code/Codex telemetry
 settings are unchanged. This collector is not an agent-telemetry proxy.
@@ -52,7 +52,7 @@ settings are unchanged. This collector is not an agent-telemetry proxy.
 | `filelog/nginx-error` | `nginx-error` | `/var/log/nginx/error.log`, nginx text format, warn and above, with parsed time/severity. |
 | nginx `ngx_otel_module` | `nginx` | Request spans at 0.1% sampling, via loopback OTLP/gRPC to the collector. Query strings, user agents, and client socket addresses/ports are removed before export. |
 | Executor OTLP/HTTP | Preserved from Executor | Application traces, logs, and metrics. All carry `service.namespace=executor`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
-| T3 Code OTLP/HTTP | Preserved from T3 Code | Server traces, logs, and metrics via loopback `127.0.0.1:4320` (`modules/nixos/t3code-telemetry.nix`). Uses `T3CODE_OTLP_*_URL` so child agent shells do not inherit `OTEL_*`. All carry `service.namespace=t3code`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
+| T3 Code OTLP/HTTP | Preserved from T3 Code | Server traces, logs, and metrics via loopback `127.0.0.1:4320` (`features/services/t3code-server/telemetry.nix`). Uses `T3CODE_OTLP_*_URL` so child agent shells do not inherit `OTEL_*`. All carry `service.namespace=t3code`, `deployment.environment.name=homelab`, and `host.name=endeavour`. |
 
 nginx's defaults use its prefix for access logs and stderr for errors. This
 module declares both paths explicitly. nixpkgs' existing logrotate rule rotates
@@ -89,7 +89,7 @@ source filters are not a general secret scrubber.
 
 ## Executor: Docker → collector → Maple
 
-`modules/nixos/executor-telemetry.nix`, imported by `executor.nix`, owns this
+`features/services/executor/telemetry.nix`, included by `executor`, owns this
 path. The container sends to `http://172.17.0.1:4319` on Docker's default
 `docker0` bridge (`172.17.0.0/16`). Port 4318 remains Maple's loopback-only
 listener; nginx's trace receiver remains loopback-only port 4317. No wildcard
@@ -213,7 +213,7 @@ It never reads the host's secrets.
 
 ## nginx tracing and rollback
 
-`modules/nixos/nginx-tracing.nix` adds nixpkgs' **`nginxModules.otel`** (native
+`features/services/nginx-tracing.nix` adds nixpkgs' **`nginxModules.otel`** (native
 `ngx_otel_module`, not the older third-party OpenTelemetry webserver module).
 nixpkgs builds the module and nginx against the same source/ABI and loads the
 module dynamically. The standard nginx config build also checks its directives.

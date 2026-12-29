@@ -10,7 +10,7 @@ import unittest
 
 SCRIPT = (
     Path(sys.argv.pop(1)) if len(sys.argv) > 1 else
-    Path(__file__).resolve().parents[1] / "modules/home/wlr-which-key/jagpi-ghostty.sh"
+    Path(__file__).resolve().parents[1] / "features/desktop/wlr-which-key/jagpi-ghostty.sh"
 )
 APP_ID = "dev.jordangarrison.jagpi"
 FAKE = r'''#!/usr/bin/env python3

@@ -24,5 +24,5 @@ users/jordangarrison/tools/doom.d/config.el
 .lavish/
 
 # herdr-app writes editor typings beside each mod during `herdr-app check`
-modules/home/herdr-app/mods/*/jsconfig.json
-modules/home/herdr-app/mods/*/gpui-kit.d.ts
+features/agents/herdr-app/mods/*/jsconfig.json
+features/agents/herdr-app/mods/*/gpui-kit.d.ts

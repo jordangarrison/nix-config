@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-const mod = new URL("../modules/home/herdr-app/mods/subscription-usage/main.js", import.meta.url);
+const mod = new URL("../features/agents/herdr-app/mods/subscription-usage/main.js", import.meta.url);
 const fixtures = {
   "gpui-kit": `export class View {}; export const { div, svg } = globalThis.usageFixture;`,
   "gpui-base": `export const { h_flex, v_flex } = globalThis.usageFixture;`,

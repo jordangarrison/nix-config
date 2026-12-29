@@ -6,8 +6,8 @@ let
     system = "x86_64-linux";
     specialArgs.inputs = flake.inputs;
     modules = [
-      ../modules/llm-agents-overlay.nix
-      ../modules/nixos/t3code.nix
+      { nixpkgs.overlays = [ flake.overlays.default ]; }
+      flake.features.t3code-server.nixos
       {
         users.users.developer = {
           isNormalUser = true;
@@ -19,15 +19,13 @@ let
       extra
     ];
   };
-  disabled = (mkSystem { }).config;
   enabled = (mkSystem {
-    services.t3code = { enable = true; user = "developer"; };
+    services.t3code = { user = "developer"; otlpEndpoint = lib.mkForce null; };
   }).config;
   withOtlp = (mkSystem {
     services.t3code = {
-      enable = true;
       user = "developer";
-      otlpEndpoint = "http://127.0.0.1:4320/";
+      otlpEndpoint = lib.mkForce "http://127.0.0.1:4320/";
     };
   }).config;
   service = enabled.systemd.services.t3code;
@@ -42,7 +40,7 @@ let
     jagpiAcpDisabled = !jagpi.acp.enable && !(jagpi.settings.acp.t3Mcp or false);
     noJagpiProvider = !(providers ? jagpi);
     noFreehandProvider = !(providers ? freehand);
-    disabledHasNoService = !(disabled.systemd.services ? t3code);
+    noServiceWithoutFeature = !(flake.nixosConfigurations.opportunity.config.systemd.services ? t3code);
     runsAtBoot = builtins.elem "multi-user.target" service.wantedBy;
     nonRoot = service.serviceConfig.User == "developer";
     home = service.environment.HOME == "/home/developer";

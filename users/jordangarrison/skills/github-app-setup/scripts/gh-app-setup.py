@@ -12,7 +12,8 @@ browser. This helper does every other part of the manifest flow:
   verify-install  sign in as the App (JWT from result.json) and print the
                   install's repository selection and repositories
   store           put the client ID in a repo variable and the private key in
-                  a repo secret, then shred result.json and remove <dir>
+                  a repo secret, then shred result.json and remove <dir>;
+                  refuses to replace existing values without --overwrite
 
 Secret handling:
   - The private key, client secret, and webhook secret never go to stdout,
@@ -21,7 +22,10 @@ Secret handling:
     through a pipe.
   - The callback `code` is as good as the private key for one hour. Only the
     owner's browser should see it.
-  - `serve` binds loopback or a Tailscale address only.
+  - `serve` binds loopback by default, or a Tailscale address if asked. The
+    page holds `state`. Anyone who can open the page can read `state` and send
+    the callback a code for an App of their own, whose key `store` would then
+    save. Loopback limits that to users of this machine.
 
 Exit codes: 0 ok, 1 failed or mismatch, 2 usage, 3 not yet (no result, no
 install).
@@ -39,14 +43,16 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 API = "https://api.github.com"
 EXIT_PENDING = 3
+IDLE_TIMEOUT = 10  # seconds a browser connection may stay silent
 
 
 def die(msg, code=1):
@@ -77,6 +83,12 @@ def write_private(path, data):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(data)
+
+
+def repo_names(kind, repo):
+    """Names of the repo's variables or secrets. GitHub stores them uppercase."""
+    _, out = gh(kind, "list", "--repo", repo, "--json", "name")
+    return {x["name"].upper() for x in json.loads(out or "[]")}
 
 
 def shred(path):
@@ -117,8 +129,8 @@ def cmd_preflight(a):
         names = sorted(x["name"] for x in json.loads(out or "[]"))
         print(f"repo {kind}s on {a.repo}: {', '.join(names) or '(none)'}")
         want = a.var if kind == "variable" else a.secret
-        if want and want in names:
-            print(f"  WARNING: {want} exists; store would overwrite it")
+        if want and want.upper() in names:
+            print(f"  WARNING: {want} exists; store refuses it without --overwrite")
     sys.exit(0 if ok else 1)
 
 
@@ -163,6 +175,11 @@ def check_bind(host):
 
 def cmd_serve(a):
     check_bind(a.bind)
+    if a.bind not in ("127.0.0.1", "localhost"):
+        if not a.base_url:
+            die("--base-url is required when --bind is not 127.0.0.1", 2)
+        if not ipaddress.ip_address(a.bind).is_loopback:
+            note(f"WARNING: anyone who can reach {a.bind}:{a.port} can read `state`")
     os.makedirs(a.dir, mode=0o700, exist_ok=True)
     os.chmod(a.dir, 0o700)
     result_path = os.path.join(a.dir, "result.json")
@@ -176,7 +193,7 @@ def cmd_serve(a):
         shred(state_path)
     write_private(state_path, state)
 
-    base = a.base_url.rstrip("/")
+    base = (a.base_url or f"http://127.0.0.1:{a.port}").rstrip("/")
     perms = {}
     for p in a.perm:
         k, sep, v = p.partition("=")
@@ -205,12 +222,20 @@ def cmd_serve(a):
         manifest_pre=html.escape(manifest_json),
     )
 
+    # Each connection has its own thread, so an idle one (browsers open spares)
+    # cannot block the callback. The lock lets one callback at a time use the
+    # state; `used` makes the first success the only one.
+    callback_lock = threading.Lock()
+    used = False
+
     class Handler(BaseHTTPRequestHandler):
-        done = False
+        timeout = IDLE_TIMEOUT
 
         def log_message(self, fmt, *args):
-            # The request line holds the one-time code; log path only.
-            note(f"{self.command} {urllib.parse.urlsplit(self.path).path}")
+            # The request line holds the one-time code; log path only. Both
+            # attributes are unset when a connection closes with no request.
+            path = urllib.parse.urlsplit(getattr(self, "path", "")).path
+            note(f"{getattr(self, 'command', None) or '-'} {path or '(no request)'}")
 
         def send(self, status, body):
             data = body.encode()
@@ -234,6 +259,14 @@ def cmd_serve(a):
             code = q.get("code", [""])[0]
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", code):
                 return self.send(400, "bad code")
+            with callback_lock:
+                self.exchange(code)
+
+        def exchange(self, code):
+            """Trade the code for the credentials. Call with callback_lock held."""
+            nonlocal used
+            if used:
+                return self.send(410, "already used")
             req = urllib.request.Request(
                 f"{API}/app-manifests/{code}/conversions",
                 method="POST",
@@ -245,8 +278,12 @@ def cmd_serve(a):
             except urllib.error.HTTPError as e:
                 note(f"conversion failed: HTTP {e.code}")
                 return self.send(502, f"GitHub conversion failed: HTTP {e.code}")
+            except OSError as e:
+                note(f"conversion failed: {type(e).__name__}")
+                return self.send(502, "could not reach GitHub; reload to try again")
             app = json.loads(body)
             write_private(result_path, body)
+            used = True
             print(
                 json.dumps(
                     {
@@ -258,25 +295,26 @@ def cmd_serve(a):
                 ),
                 flush=True,
             )
-            self.send(
-                200,
-                DONE.format(
-                    slug=html.escape(app["slug"]),
-                    org=html.escape(a.org),
-                    repos=html.escape(", ".join(a.repo)),
-                ),
-            )
-            Handler.done = True
+            try:
+                self.send(
+                    200,
+                    DONE.format(
+                        slug=html.escape(app["slug"]),
+                        org=html.escape(a.org),
+                        repos=html.escape(", ".join(a.repo)),
+                    ),
+                )
+            finally:
+                self.server.shutdown()
 
     # `timeout` and `kill` send SIGTERM; exit through the finally block below.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-    srv = HTTPServer((a.bind, a.port), Handler)
+    srv = ThreadingHTTPServer((a.bind, a.port), Handler)
     with open(pid_path, "w") as f:
         f.write(str(os.getpid()))
     note(f"serving {base}/ (bound to {a.bind}:{a.port}, pid {os.getpid()})")
     try:
-        while not Handler.done:
-            srv.handle_request()
+        srv.serve_forever()
     finally:
         srv.server_close()
         shred(state_path)
@@ -382,24 +420,48 @@ def cmd_verify_install(a):
 # -------------------------------------------------------------------- store
 
 
+def store_conflicts(a, variables):
+    """Names that hold a value `store` would replace.
+
+    A variable that already has the wanted value is not a conflict, so a retry
+    after a half-finished store works. Secret values cannot be read back.
+    """
+    _, out = gh("variable", "list", "--repo", a.repo, "--json", "name,value")
+    have = {x["name"].upper(): x["value"] for x in json.loads(out or "[]")}
+    taken = [
+        f"variable {name}"
+        for name, value in variables.items()
+        if have.get(name.upper(), value) != value
+    ]
+    if a.secret.upper() in repo_names("secret", a.repo):
+        taken.append(f"secret {a.secret}")
+    return taken
+
+
 def cmd_store(a):
     app = load_result(a.dir)
-    gh("variable", "set", a.var, "--repo", a.repo, "--body", app["client_id"])
+    variables = {a.var: app["client_id"]}
     if a.app_id_var:
-        gh("variable", "set", a.app_id_var, "--repo", a.repo, "--body", str(app["id"]))
+        variables[a.app_id_var] = str(app["id"])
+    if not a.overwrite:
+        taken = store_conflicts(a, variables)
+        if taken:
+            die(
+                f"{', '.join(taken)} already on {a.repo}; nothing changed. "
+                "Use other names, or --overwrite to replace the old values"
+            )
+    for name, value in variables.items():
+        gh("variable", "set", name, "--repo", a.repo, "--body", value)
     gh("secret", "set", a.secret, "--repo", a.repo, input=app["pem"])
     del app
 
-    _, out = gh("variable", "list", "--repo", a.repo, "--json", "name")
-    vars_ = {x["name"] for x in json.loads(out)}
-    _, out = gh("secret", "list", "--repo", a.repo, "--json", "name")
-    secs = {x["name"] for x in json.loads(out)}
-    missing = [n for n in (a.var, a.app_id_var) if n and n not in vars_]
-    missing += [a.secret] if a.secret not in secs else []
+    stored = repo_names("variable", a.repo)
+    missing = [n for n in variables if n.upper() not in stored]
+    if a.secret.upper() not in repo_names("secret", a.repo):
+        missing.append(a.secret)
     if missing:
         die(f"not found after set: {missing}; result.json kept for a retry")
-    print(f"stored on {a.repo}: variables {a.var}"
-          f"{', ' + a.app_id_var if a.app_id_var else ''}; secret {a.secret}")
+    print(f"stored on {a.repo}: variables {', '.join(variables)}; secret {a.secret}")
 
     for name in ("result.json", "state", "serve.log"):
         shred(os.path.join(a.dir, name))
@@ -442,8 +504,14 @@ def main():
         "--repo", action="append", required=True,
         help="owner/name to install on (shown on the done page); repeat",
     )
-    s.add_argument("--base-url", required=True, help="URL the owner's browser opens")
-    s.add_argument("--bind", default="127.0.0.1")
+    s.add_argument(
+        "--base-url",
+        help="URL the owner's browser opens (default http://127.0.0.1:<port>)",
+    )
+    s.add_argument(
+        "--bind", default="127.0.0.1",
+        help="default 127.0.0.1; a Tailscale address lets the tailnet read `state`",
+    )
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--dir", required=True, help="private work dir (made mode 700)")
     s.set_defaults(fn=cmd_serve)
@@ -459,6 +527,10 @@ def main():
     s.add_argument("--var", required=True, help="variable for the client ID")
     s.add_argument("--app-id-var", help="optional variable for the numeric App ID")
     s.add_argument("--secret", required=True, help="secret for the private key")
+    s.add_argument(
+        "--overwrite", action="store_true",
+        help="replace a variable or secret that already exists",
+    )
     s.add_argument("--dir", required=True)
     s.set_defaults(fn=cmd_store)
 

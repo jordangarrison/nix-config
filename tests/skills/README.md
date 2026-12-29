@@ -12,6 +12,9 @@ The tests use fabricated answers. Passing them proves nothing about a model.
 The harness prints prompts and scores supplied answers. It never starts an
 agent, contacts a service, or posts reviews.
 
+The same command runs `test_github_app_setup.py`. It tests that skill's helper
+script against a fake GitHub on loopback and a fake `gh`.
+
 ## Run a comparison
 
 Use a private scratch directory outside the repo. Policy prompts contain the

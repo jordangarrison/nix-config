@@ -7,7 +7,7 @@ description: GitHub App setup for an organization through the manifest flow. Use
 
 GitHub has no API that creates an App: an org owner must click **Create** and **Install** in a browser. Everything around those two clicks goes through `scripts/gh-app-setup.py` in this skill's directory (`H` below); `H --help` and `H <command> --help` give exact syntax. The helper keeps the private key, client secret, and webhook secret out of stdout, argv, and chat. Read the credentials only through it.
 
-Invoking the skill is the consent. The owner's **Create** click is the real gate. One stop remains, even with `--yolo`: if the target variable or secret name already exists, ask before overwriting it.
+Invoking the skill is the consent. The owner's **Create** click is the real gate. One stop remains, even with `--yolo`: if the target variable or secret name already exists, ask before overwriting it. Pass `--overwrite` to `store` only after a yes.
 
 ## 1. Collect the inputs
 
@@ -32,13 +32,16 @@ Done when it exits 0: the gh user is an org owner (`role: admin`), the name is f
 
 ## 3. Expose the page to the owner's browser
 
-Pick the first that fits and note the **base URL** and **bind** address:
+Keep the page on loopback. Pick the first that fits and note the **base URL** and **bind** address:
 
-1. **Owner's browser is on this machine**: bind `127.0.0.1`, base `http://127.0.0.1:<port>`.
-2. **`tailscale serve` works without sudo** (the user is the Tailscale operator): bind `127.0.0.1`, then `tailscale serve --bg --https=<port> http://127.0.0.1:<port>`; base `https://<magicdns-name>:<port>`. Check `tailscale serve status` first and pick a port it does not use, so you add to the existing config and leave it otherwise unchanged.
-3. **Otherwise**: bind the Tailscale IP (`tailscale ip -4`); base `http://<magicdns-name>:<port>`.
+1. **Owner's browser is on this machine**: use the defaults, bind `127.0.0.1`, base `http://127.0.0.1:<port>`.
+2. **Owner can SSH to this machine**: use the same defaults. The owner runs `ssh -N -L <port>:127.0.0.1:<port> <this-host>` and opens the same base URL.
+3. **`tailscale serve` works without sudo** (the user is the Tailscale operator): bind `127.0.0.1`, then `tailscale serve --bg --https=<port> http://127.0.0.1:<port>`; base `https://<magicdns-name>:<port>`. Check `tailscale serve status` first and pick a port it does not use, so you add to the existing config and leave it otherwise unchanged.
+4. **Otherwise**: bind the Tailscale IP (`tailscale ip -4`); base `http://<magicdns-name>:<port>`.
 
-The MagicDNS name is `.Self.DNSName` in `tailscale status --json`, without the trailing dot. The helper accepts only loopback and Tailscale addresses.
+**Risk of 3 and 4:** the page has no login, and it holds the one-time `state`. Anyone the tailnet ACLs let reach the port can read `state`, then send the callback a code for an App *they* made. You would then store the key of their App. Use 3 or 4 only when 1 and 2 cannot work, tell the owner about the risk, and before step 7 have them confirm that the App slug and ID in `serve.log` match the App they created.
+
+The MagicDNS name is `.Self.DNSName` in `tailscale status --json`, without the trailing dot. The helper refuses every address that is not loopback or Tailscale, such as `0.0.0.0`.
 
 ## 4. Serve the manifest page
 
@@ -83,13 +86,15 @@ If the owner chooses not to install yet, continue to step 7 and tell them to con
 H store --repo <owner/repo> --var <VAR> [--app-id-var <VAR>] --secret <SECRET> --dir <dir>
 ```
 
-It sets the variable with `gh variable set`, pipes the private key to `gh secret set` on stdin, confirms both names with `gh variable list` and `gh secret list`, then shreds `result.json`, `state`, and `serve.log` and removes `<dir>`. On failure it keeps `result.json` for a retry.
+If the secret exists, or a variable exists with another value, it changes nothing and exits 1. Choose other names, or ask, then add `--overwrite`: the old private key cannot be recovered from GitHub.
+
+Otherwise it sets the variable with `gh variable set`, pipes the private key to `gh secret set` on stdin, confirms both names with `gh variable list` and `gh secret list`, then shreds `result.json`, `state`, and `serve.log` and removes `<dir>`. On failure it keeps `result.json` for a retry. If the secret was already set by then, the retry needs `--overwrite`.
 
 Then clean up. Done when all of these hold:
 
 - `<dir>` does not exist.
 - No process listens on the port (`ss -ltn`).
-- If you used option 2 in step 3: `tailscale serve --https=<port> off`, and `tailscale serve status` no longer lists the port.
+- If you used option 3 in step 3: `tailscale serve --https=<port> off`, and `tailscale serve status` no longer lists the port.
 
 ## Abandon
 

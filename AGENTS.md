@@ -191,6 +191,7 @@ Read the focused guidance before changing the corresponding subsystem:
 | Doom Emacs | `users/jordangarrison/tools/doom.d/AGENTS.md` |
 | nvf/Neovim | `users/jordangarrison/tools/nvim/README.md` |
 | Deployment, deploy-rs, or `nh` test/switch (including from T3 Code or jagpi) | `docs/runbooks/deploy.md` |
+| Firewall zones, open ports, or SSH login policy | `features/system/firewall.nix`, `docs/runbooks/firewall.md` |
 | Adding a host, Maple, or OTel telemetry | `docs/runbooks/otel-collector.md`, `docs/runbooks/maple.md` |
 | Herdr persistence, updates, recovery, or agent resume | `docs/runbooks/herdr.md`, `features/agents/herdr.nix` and `features/agents/herdr-app/` |
 | Agent configuration and routing | `users/jordangarrison/agents/AGENTS.md` |

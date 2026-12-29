@@ -4,8 +4,9 @@
       # `host` and `port` match containers.nix.
       host = "norish.garrisonsbygrace.com";
       port = 3010;
-      # Same tailnet boundary as executor. endeavour's host firewall is off, so
-      # without this any LAN client sending this Host/SNI gets through.
+      # Tailnet only, like executor. Without this, any client that can reach
+      # nginx (a container, or a LAN device) gets through by sending this
+      # Host/SNI.
       tailnetOnly = ''
         allow 127.0.0.1;
         allow ::1;

@@ -90,26 +90,24 @@ source filters are not a general secret scrubber.
 ## Executor: Docker → collector → Maple
 
 `features/services/executor/telemetry.nix`, included by `executor`, owns this
-path. The container sends to `http://172.17.0.1:4319` on Docker's default
-`docker0` bridge (`172.17.0.0/16`). Port 4318 remains Maple's loopback-only
+path. The container sits on its own bridge, `br-executor`, and sends to
+`http://172.17.0.1:4319`, the host's address on Docker's default bridge. Port 4318 remains Maple's loopback-only
 listener; nginx's trace receiver remains loopback-only port 4317. No wildcard
 listener, published Docker port, or Maple key is added to the container.
 If Docker's default bridge addressing changes, update this module with it.
 
-Endeavour's general firewall is **disabled**, so `networking.firewall` allow
-rules would not protect this listener. `executor-otlp-ingress.service` installs
-an independent **nftables input hook** for `172.17.0.1:4319`: accept only packets
-arriving on `docker0` from `172.17.0.0/16`, reject all other sources/interfaces,
-including host-local callers. DOCKER-USER is not sufficient: it filters
+Two layers protect this listener, and a packet must pass both. The host firewall
+opens the port on `br-executor` only. `executor-otlp-ingress.service` installs
+an independent **nftables input hook** for `172.17.0.1:4319`: accept only
+Executor's address on `br-executor` and `172.17.0.0/16` on `docker0`, reject all
+other sources/interfaces, including host-local callers. So `docker0` passes the
+hook but not the host firewall. DOCKER-USER is not sufficient: it filters
 forwarding, not packets addressed to the host. An iptables INPUT jump can also
 be bypassed if another service inserts an ACCEPT rule ahead of it. The dedicated
-`inet executor_otlp` table avoids that rule-order dependency without enabling
-the general firewall; it is installed in one atomic transaction. The collector
+`inet executor_otlp` table avoids that rule-order dependency; it is installed in one atomic transaction. The collector
 requires this guard and starts after it; the guard starts after Docker creates
-its bridge. Stop ordering closes the collector before removing the guard. Other
-ports and the general firewall policy are unchanged. Any container on this
-bridge can submit telemetry: this is a network boundary, not per-container
-authentication.
+its bridge. Stop ordering closes the collector before removing the guard. This
+is a network boundary, not per-container authentication.
 
 The base `OTEL_EXPORTER_OTLP_ENDPOINT` enables **all three signals**; it is not
 container loopback. Executor uses HTTP/JSON for traces/logs and HTTP/protobuf
@@ -136,7 +134,7 @@ After the approved deployment:
 2. Make a request to `https://executor.jordangarrison.dev`, then inspect Maple
    traces/logs under namespace `executor` and environment `homelab`. Inspect
    metrics once Executor emits them; an empty log search alone is not failure.
-3. Verify synthetic OTLP POSTs from the Docker bridge succeed and off-bridge
+3. Verify synthetic OTLP POSTs from Executor's bridge succeed and other
    attempts fail. `sudo nft list table inet executor_otlp` shows the guard's
    counters.
 4. Compare all existing `*.jordangarrison.dev` vhost status codes before/after.

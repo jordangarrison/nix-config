@@ -5,8 +5,8 @@
       host = "executor.jordangarrison.dev";
       port = 4400;
       executorIP = "10.255.73.2";
-      # Restrict access to the tailnet. endeavour's host firewall
-      # is off, so without this any LAN client sending this Host/SNI gets through.
+      # Tailnet only. Without this, any client that can reach nginx (a
+      # container, or a LAN device) gets through by sending this Host/SNI.
       tailnetOnly = ''
         allow 127.0.0.1;
         allow ::1;
@@ -16,6 +16,10 @@
       '';
     in
     {
+      # Executor calls the T3 Code vhost below and the Norish vhost
+      # (norish/nginx.nix) from its own bridge.
+      networking.firewall.interfaces.br-executor.allowedTCPPorts = [ 443 ];
+
       # The browser authorizes on the tailnet. Executor only needs discovery,
       # registration, token exchange/revocation and authenticated MCP requests.
       services.nginx.virtualHosts."t3code.jordangarrison.dev".locations =

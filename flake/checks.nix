@@ -61,6 +61,22 @@
       inherit (self.nixosConfigurations.endeavour) pkgs;
     };
 
+    checks.x86_64-linux.remote-access-policy =
+      self.nixosConfigurations.endeavour.pkgs.runCommand "remote-access-policy-tests" {
+        results = builtins.toJSON (import ../tests/remote-access-policy.nix { flake = self; });
+      } ''
+        printf '%s\n' "$results" > "$out"
+      '';
+
+    checks.x86_64-linux.endeavour-firewall = import ../tests/firewall-runtime.nix {
+      inherit (self.nixosConfigurations.endeavour) pkgs;
+      host = self.nixosConfigurations.endeavour.config;
+    };
+
+    checks.x86_64-linux.firewall-dead-man = import ../tests/firewall-dead-man.nix {
+      inherit (self.nixosConfigurations.endeavour) pkgs;
+    };
+
     checks.x86_64-linux.pi-extensions =
       inputs.nixpkgs.legacyPackages.x86_64-linux.callPackage ../tests/pi-extensions { };
 

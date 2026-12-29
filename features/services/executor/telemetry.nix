@@ -44,10 +44,13 @@
         }) [ "traces" "logs" "metrics" ]);
       };
 
-      # endeavour's general firewall is disabled. networking.firewall rules would
-      # do nothing there. Use an independent nftables input hook: Docker's
-      # DOCKER-USER chain only filters forwarding, and an iptables INPUT jump could
-      # be bypassed if another service later inserts an ACCEPT rule ahead of it.
+      # Two layers, and a packet must pass both. The host firewall opens the port
+      # to Executor's bridge. The independent nftables input hook also checks the
+      # source address and does not depend on rule order: Docker's DOCKER-USER
+      # chain only filters forwarding, and an iptables INPUT rule could be bypassed
+      # if another service later inserts an ACCEPT rule ahead of it.
+      networking.firewall.interfaces.br-executor.allowedTCPPorts = [ port ];
+
       systemd.services.executor-otlp-ingress = {
         description = "Restrict Executor OTLP ingest to the Docker bridge";
         requires = [ "docker.service" ];

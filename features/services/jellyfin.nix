@@ -3,6 +3,8 @@
     # Enable Jellyfin media server
     services.jellyfin = {
       enable = true;
+      # TVs and phones on the LAN play directly and find the server by its
+      # discovery broadcast.
       openFirewall = true;
     };
 

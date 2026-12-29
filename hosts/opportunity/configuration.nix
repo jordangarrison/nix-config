@@ -4,7 +4,7 @@
     owner = "jordangarrison";
     features = with config.features; [
       workstation niri tablet-mode
-      deploy-target host-telemetry docker virtualization
+      deploy-target firewall host-telemetry docker virtualization
       agent-desktop codex codiff flosports google-cloud-sdk okta
       chat media notes trilium-desktop hex yazi
     ];
@@ -74,15 +74,9 @@
         };
       };
 
-      # Opportuity-specific firewall configuration
-      # GSConnect (KDE Connect for GNOME) firewall rules
-      networking.firewall = rec {
-        allowedTCPPortRanges = [{
-          from = 1714;
-          to = 1764;
-        }];
-        allowedUDPPortRanges = allowedTCPPortRanges;
-      };
+      # A laptop joins networks that we do not control, so SSH is for the
+      # tailnet only. Port 22 stays closed on every Wi-Fi.
+      services.openssh.openFirewall = false;
 
       # This value determines the NixOS release from which the default
       # settings for stateful data, like file locations and database versions

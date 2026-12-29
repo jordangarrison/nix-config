@@ -4,7 +4,7 @@
     owner = "jordangarrison";
     features = with config.features; [
       workstation niri homelab
-      deploy-target docker virtualization freerdp
+      deploy-target firewall docker virtualization freerdp
       agent-desktop codex codiff freehand flosports aikido floai
       google-cloud-sdk azure-cli okta namespace
       chat media notes trilium-desktop hex deskflow tea yazi
@@ -114,9 +114,6 @@
           # Windows virtualized
           # winboat # 2025-11-18 Currently broken
         ];
-
-      # Or disable the firewall altogether.
-      networking.firewall.enable = false;
 
       # Tailscale exit node. "server" turns on IP forwarding; the set flag
       # advertises the node. Approve it once in the Tailscale admin console.

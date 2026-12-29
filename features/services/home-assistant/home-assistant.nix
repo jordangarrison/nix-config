@@ -77,6 +77,11 @@
         };
       };
 
+      # HA also sends SSDP searches from a random port to a multicast address.
+      # Connection tracking cannot match the unicast replies, so the firewall
+      # drops them. HA still finds SSDP devices from their own announcements on
+      # UDP 1900 (opened by jellyfin.nix), only later. No configured integration
+      # uses SSDP; those here use mDNS or a saved address.
       networking.firewall = {
         allowedTCPPorts = [ 21063 ];   # HomeKit Bridge — LAN only, mDNS-discovered
         allowedUDPPorts = [ 5353 ];    # mDNS / zeroconf for HA's built-in responder

@@ -97,9 +97,9 @@ The configuration supports multiple desktop environments, selectable at login:
 
 | DE           | Description                          | Hosts                           |
 |--------------|--------------------------------------|---------------------------------|
-| **GNOME**    | Traditional desktop with extensions  | All NixOS hosts                 |
-| **Hyprland** | Dynamic tiling Wayland compositor    | endeavour, opportunity, voyager |
-| **Niri**     | Scrollable-tiling Wayland compositor | endeavour                       |
+| **GNOME**    | Traditional desktop with extensions  | All NixOS desktops and laptops  |
+| **Niri**     | Scrollable-tiling Wayland compositor | endeavour, opportunity          |
+| **Hyprland** | Dynamic tiling Wayland compositor    | None now; the feature is kept   |
 
 ## Managing the System
 

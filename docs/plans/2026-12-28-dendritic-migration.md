@@ -1,7 +1,8 @@
 # Dendritic migration: research and proposed layout
 
-Status: **in progress** on one branch. The rules for the result are in
-`docs/architecture.md`.
+Status: **done**. The decision is in `docs/adr/008-dendritic-features.md` and the
+rules are in `docs/architecture.md`. The rest of this file is the original
+proposal.
 
 Decisions so far:
 

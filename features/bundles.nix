@@ -2,7 +2,7 @@
 { config, ... }:
 let inherit (config) features; in {
   # Jordan's terminal environment. Every machine with a home directory.
-  features.terminal.includes = with features; [ legacy-user-apps shell agents ];
+  features.terminal.includes = with features; [ shell agents ];
 
   # A graphical Linux machine the whole family can log in to.
   features.workstation.includes = with features; [

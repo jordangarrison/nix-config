@@ -15,7 +15,7 @@
       # This Mac serves local models to the rest of the tailnet (see the ollama
       # block near the bottom of this file). The port is ollama's default on both
       # sides of `tailscale serve`, so it appears in pi's provider baseUrl in
-      # users/jordangarrison/home.nix as well — keep the two in sync.
+      # features/agents/pi/ as well — keep the two in sync.
       ollamaPort = 11434;
       ollamaBin = "/opt/homebrew/opt/ollama/bin/ollama";
       # The App Store build of Tailscale ships its CLI inside the bundle and puts

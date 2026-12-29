@@ -27,7 +27,7 @@ This directory contains shared noctalia-shell configuration for the Niri composi
 These configuration files are symlinked from `~/.config/noctalia/` to this directory via Home Manager:
 
 ```nix
-# modules/home/niri/default.nix
+# features/desktop/niri/noctalia.nix
 xdg.configFile = {
   "noctalia/settings.json".source =
     config.lib.file.mkOutOfStoreSymlink

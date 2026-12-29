@@ -6,7 +6,7 @@ This directory contains the Hyprland window manager configuration for Jordan's N
 
 Configs are **symlinked via Home Manager** using `mkOutOfStoreSymlink`, allowing **live editing** without rebuilding. Changes take effect immediately after `hyprctl reload` or restart.
 
-The Home Manager module at `modules/home/hyprland/default.nix` handles:
+The Home Manager module at `features/desktop/hyprland/default.nix` handles:
 - Package installation (hyprpaper, hyprlock, waybar, etc.)
 - Symlinking configs to `~/.config/hypr/`
 - GTK/Qt theming

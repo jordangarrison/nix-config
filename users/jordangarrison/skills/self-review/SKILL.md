@@ -1,14 +1,8 @@
 ---
 name: self-review
 description: >-
-  Use to get a multi-agent review of my own open PR and have its findings fixed
-  automatically. From the session that wrote the PR: dispatches a reviewer through [[work-dispatch]] that runs
-  [[multi-agent-pr-review]] `--yolo` on the PR (posted as a COMMENT review),
-  watches for the result, then fixes or declines every finding in this session
-  with [[pr-watch]]'s shared procedure, pushes, and replies on each review
-  comment; `--rounds` re-reviews after each push. For other people's reviews,
-  use [[pr-watch]]. Triggered by `/self-review`,
-  "self-review this PR", "review my PR and fix what it finds".
+  Review my own open PR and fix the findings. Post as COMMENT.
+  Use --rounds to review again after each push.
 ---
 
 # Self-Review

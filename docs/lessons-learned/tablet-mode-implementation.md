@@ -275,7 +275,7 @@ Bottom-edge gestures (1-finger swipe up to show OSK) don't work when OSK is alre
    - Content: Feature list, host descriptions
    - Purpose: High-level overview
 
-4. **Module README** (`modules/home/tablet-mode/README.md`)
+4. **Module README** (`features/desktop/tablet-mode/README.md`)
    - Audience: Module users, integrators
    - Content: Usage, configuration, requirements
    - Purpose: How to use this specific module
@@ -389,7 +389,7 @@ The time investment in debugging and documentation was significant but worthwhil
 ## References
 
 - [ADR 004: Add Tablet Mode Support](../adr/004-add-tablet-mode-support.md)
-- [Tablet Mode README](../../modules/home/tablet-mode/README.md)
+- [Tablet Mode README](../../features/desktop/tablet-mode/README.md)
 - [CLAUDE.md - Tablet Mode Section](../../CLAUDE.md#tablet-mode-configuration)
 - [lisgd Documentation](https://github.com/phillipberndt/lisgd)
 - [systemd user services](https://wiki.archlinux.org/title/Systemd/User)

@@ -1,15 +1,8 @@
 ---
 name: review-watch
 description: >-
-  Use to keep my review of someone else's PR current after I commented or
-  requested changes: watches the PR and, on each new push, runs one follow-up
-  [[multi-agent-pr-review]] `--yolo` focused on the new commits and whether my
-  earlier findings are fixed. Stops when I approve, the PR merges or closes, or
-  it goes quiet for 3 days. Reviews first if I haven't reviewed it yet. The
-  one owner of follow-up reviews: [[slack-pr-review]] hands its non-approving
-  reviews here. For my own PRs, use [[pr-watch]]. Triggered by
-  `/review-watch`, "keep watching the PR I reviewed", "re-review it when they
-  push".
+  Keep my review of someone else's PR current. Re-review new pushes
+  until approval, merge, closure, or inactivity. I am the reviewer.
 ---
 
 # Review Watch

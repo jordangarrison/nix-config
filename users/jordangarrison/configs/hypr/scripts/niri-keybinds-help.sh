@@ -8,14 +8,16 @@ show_keybinds() {
 [LAUNCHERS]
 Super + Return            → Terminal (WezTerm)
 Super + B                 → Browser (Brave)
-Super + E                 → Emacs
+Super + E                 → Emacs (client or standalone)
 Super + N                 → Obsidian
 Super + F                 → File manager (Yazi)
 Super + Shift + F         → File manager (Nautilus)
 Super + Space             → App launcher (Noctalia)
 Super + Semicolon         → Emoji picker (rofimoji)
-Super + Shift + D         → Voice dictation with post-processing (Handy)
-Super + Ctrl + Alt + Shift + 5 → Voice dictation toggle (Handy)
+Ctrl + Alt + Space        → Voice dictation toggle (Hex, when enabled)
+Super + Shift + D         → Voice dictation toggle (Hex, else Handy)
+Super + Shift + V         → Paste last dictation (Hex)
+Super + Ctrl + Alt + Shift + 5 → Voice dictation toggle (Hex, else Handy)
 
 [WINDOW CONTROLS]
 Super + Q                 → Close window
@@ -70,6 +72,8 @@ Super + D                 → Open which-key menu
   m                       → Media (headphones/speakers/mic mute)
   x                       → Session (reload config, quit, hotkey overlay)
   d                       → Display (monitor focus/move)
+  e                       → Toggle audio: Dell HR024 (in/out) <-> Starship/Matisse + C920 (endeavour)
+  j                       → Jagpi TUI in Ghostty (local or SSH to endeavour; reuses window)
 
 [SCREENSHOTS (via Super + D → s)]
 s then r                  → Region select + Satty annotation

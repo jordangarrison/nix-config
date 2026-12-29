@@ -2,14 +2,10 @@
 { flake }:
 let
   inherit (flake.inputs.nixpkgs) lib;
-  mkHome = enable: (flake.inputs.home-manager.lib.homeManagerConfiguration {
+  enabled = (flake.inputs.home-manager.lib.homeManagerConfiguration {
     pkgs = flake.inputs.nixpkgs.legacyPackages.x86_64-linux;
-    extraSpecialArgs = {
-      inputs = flake.inputs;
-      userApps.hex.enable = enable;
-    };
     modules = [
-      ../modules/home/hex
+      flake.features.hex.homeLinux
       {
         home.username = "developer";
         home.homeDirectory = "/home/developer";
@@ -17,16 +13,15 @@ let
       }
     ];
   }).config;
-  disabled = mkHome false;
-  enabled = mkHome true;
   service = enabled.systemd.user.services.hex;
-  host = name: flake.nixosConfigurations.${name}.config;
-  home = name: (host name).home-manager.users.jordangarrison;
+  home = name: flake.nixosConfigurations.${name}.config.home-manager.users.jordangarrison;
   results = {
-    disabledHasNoService = !(disabled.systemd.user.services ? hex);
-    disabledInstallsNoHex = !(lib.elem enabled.programs.hex.package disabled.home.packages);
+    # Voyager is a desktop that does not list the feature.
+    unlistedHasNoService = !((home "voyager").systemd.user.services ? hex);
+    unlistedInstallsNoHex = !(lib.any (pkg: lib.getName pkg == lib.getName enabled.programs.hex.package)
+      (home "voyager").home.packages);
     enabledInstallsHex = lib.elem enabled.programs.hex.package enabled.home.packages;
-    pinnedRelease = enabled.programs.hex.package.version == "3.7.0";
+    pinnedRelease = enabled.programs.hex.package.version == "3.8.1";
     graphicalSessionOnly = service.Install.WantedBy == [ "graphical-session.target" ]
       && service.Unit.PartOf == [ "graphical-session.target" ]
       && service.Unit.After == [ "graphical-session.target" ];
@@ -39,8 +34,7 @@ let
     noAutomaticModelDownload = !(enabled.systemd.user.services ? hex-model)
       && enabled.programs.hex.model == "parakeet_unified_en";
     enabledOnDesktops = lib.all (name:
-      (host name).users.jordangarrison.apps.hex.enable
-      && (home name).programs.hex.enable
+      (home name).programs.hex.enable
       && (home name).programs.hex.autostart
       && (home name).systemd.user.services ? hex
       && !((home name).systemd.user.services ? hex-model)
@@ -48,8 +42,8 @@ let
     ) [ "endeavour" "opportunity" "discovery" ];
     # Hex holds the mic while idle, so Handy is off where Hex is on.
     handyReplaced = lib.all (name:
-      !(host name).users.jordangarrison.apps.handy.enable
-      && !((home name).systemd.user.services ? handy)
+      !((home name).systemd.user.services ? handy)
+      && !(lib.any (pkg: lib.getName pkg == "handy") (home name).home.packages)
     ) [ "endeavour" "opportunity" ];
     niriDictationIsHex = lib.all (name:
       let

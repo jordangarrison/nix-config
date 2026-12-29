@@ -4,15 +4,12 @@ let
   inherit (flake.inputs.nixpkgs) lib;
   pkgs = import flake.inputs.nixpkgs { system = "x86_64-linux"; };
   jagpi = pkgs.writeShellScriptBin "jagpi" "exit 0";
-  mkHome = { daemonHere ? false, hostname ? "discovery", herdrEnabled ? false }:
+  mkHome = { daemonHere ? false, hostname ? "discovery" }:
     (flake.inputs.home-manager.lib.homeManagerConfiguration {
       inherit pkgs;
-      extraSpecialArgs = {
-        osConfig.networking.hostName = hostname;
-        userApps.herdr-app.enable = herdrEnabled;
-      };
+      extraSpecialArgs.osConfig.networking.hostName = hostname;
       modules = [
-        ../modules/home/wlr-which-key
+        flake.features.wlr-which-key.homeLinux
         {
           home.username = "developer";
           home.homeDirectory = "/home/developer";
@@ -27,10 +24,9 @@ let
         }
       ];
     }).config;
-  # Neither working route needs Herdr; Herdr alone cannot supply a route.
   local = mkHome { daemonHere = true; hostname = "endeavour"; };
   remote = mkHome { hostname = "opportunity"; };
-  disabled = mkHome { herdrEnabled = true; };
+  disabled = mkHome { };
   localOpportunity = mkHome { daemonHere = true; hostname = "opportunity"; };
   package = name: home: lib.findFirst (p: lib.getName p == name) null home.home.packages;
   menu = home: package "wlr-which-key-menu" home;
@@ -71,7 +67,7 @@ pkgs.runCommand "wlr-which-key-module-tests" {
 
   grep -F 'set -- ${lib.getExe jagpi}' ${lib.getExe (launcher local)}
   grep -F 'set -- ssh -t endeavour jagpi' ${lib.getExe (launcher remote)}
-  python3 ${./jagpi-ghostty.py} ${../modules/home/wlr-which-key/jagpi-ghostty.sh}
-  python3 ${./audio-switch.py} ${../modules/home/wlr-which-key/audio-switch.sh}
+  python3 ${./jagpi-ghostty.py} ${../features/desktop/wlr-which-key/jagpi-ghostty.sh}
+  python3 ${./audio-switch.py} ${../features/desktop/wlr-which-key/audio-switch.sh}
   touch "$out"
 ''

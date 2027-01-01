@@ -8,6 +8,7 @@
         credentialsFile = "/var/lib/cloudflared/panko.json";
         default = "http_status:404";
         ingress = {
+          "otel.jordangarrison.dev" = "http://127.0.0.1:4322";
           "four.jordangarrison.dev" = "http://localhost:4002";
           "bingo.garrisonsbygrace.com" = "http://localhost:4003";
           "cg.garrisonsbygrace.com" = "http://localhost:4004";

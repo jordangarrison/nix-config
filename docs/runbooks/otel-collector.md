@@ -235,3 +235,23 @@ Tracing is a separate commit. Revert that commit to remove the module, gRPC
 receiver, and trace pipeline while keeping host metrics and log collection.
 Apply any rollback with the normal guarded deployment flow; changing nginx's
 module package may restart nginx, not merely reload it.
+
+## Cube Coach traces on Endeavour
+
+The shared tunnel routes `otel.jordangarrison.dev` to `cloudflare-otel.service`
+on loopback port 4322. Only POST to `/v1/traces` with a bearer credential
+and OTLP JSON is accepted. The limit is 1 MiB both on the wire and after
+gzip decoding, four concurrent requests and ten requests per second with
+a burst of twenty. The separate trace receiver on loopback port 4321 uses
+the existing Maple protobuf exporter.
+
+The ingress sets `service.name=cube-coach`. It keeps the normalized routes
+and response codes of `cube.api` spans. A batch can contain up to 5,000 spans
+and the filtered JSON is capped at 2 MiB. Update the route list in the Rust
+handler when adding new Cube endpoints. Platform spans use the fixed name
+`cloudflare.worker`. Events, links and free-form metadata are discarded.
+
+Maple's secrets unit creates the independent root-only
+`/var/lib/maple-secrets/cloudflare-otel-token`. Use its hex value without
+the newline through the private destination credential flow. After rotation,
+restart the ingress with approval to reload its systemd credential.

@@ -37,7 +37,7 @@
         path = [ pkgs.coreutils pkgs.openssl ];
         script = ''
           set -euo pipefail
-          for name in access-token ingest-key; do
+          for name in access-token ingest-key cloudflare-otel-token; do
             file="${secrets}/$name"
             if [[ ! -e "$file" ]]; then
               tmp=$(mktemp "${secrets}/.$name.XXXXXX")

@@ -5,8 +5,8 @@
 #
 # isp-snitch has no login, so the tailnet allow list below is the only access
 # control. DNS: isp-snitch.jordangarrison.dev is an A record to the Tailscale
-# IP. endeavour's host firewall is off and nginx routes by Host, so without the
-# allow list any LAN client sending this Host/SNI gets through.
+# IP. nginx routes by Host, so without the allow list any client that can reach
+# nginx (a container, or a LAN device) gets through by sending this Host/SNI.
 { inputs, ... }: {
   features.isp-snitch.nixos = { config, lib, ... }:
     let

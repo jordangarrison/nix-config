@@ -2,7 +2,8 @@
   features.postgres.nixos = { pkgs, ... }: {
     services.postgresql = {
       enable = true;
-      enableTCPIP = true;
+      # Every client is on this host: the socket or localhost.
+      enableTCPIP = false;
       authentication = pkgs.lib.mkOverride 10 ''
         #type database  DBuser      origin                  auth-method
         local all       all                                 trust
@@ -14,7 +15,7 @@
     };
     services.prometheus.exporters.postgres = {
       enable = true;
-      listenAddress = "0.0.0.0";
+      listenAddress = "127.0.0.1";
       port = 9187;
     };
 

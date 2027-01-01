@@ -49,9 +49,10 @@ let inherit (config) features; in {
           EXECUTOR_BUILD_VERSION = version;
           # Apps may fetch private addresses, so the Norish app can reach
           # norish.garrisonsbygrace.com on the tailnet IP. This applies to every
-          # app: any of them can reach the LAN, tailnet peers and endeavour's
-          # 0.0.0.0 listeners. The other half is the /api/v1/ and /api/trpc/
-          # allows in norish/nginx.nix.
+          # app: any of them can reach the LAN and tailnet peers. On this host,
+          # the firewall limits them to nginx, the OTLP receiver and the ports
+          # that are open to the LAN. The other half is the /api/v1/ and
+          # /api/trpc/ allows in norish/nginx.nix.
           EXECUTOR_APPS_ALLOW_PRIVATE_FETCH = "true";
         };
       };

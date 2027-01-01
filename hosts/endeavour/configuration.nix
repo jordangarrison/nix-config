@@ -19,6 +19,7 @@
       ];
 
       services.alchemy.enable = true;
+      services.alchemy.routerPort = 18000;
 
       # Bootloader.
       boot.loader.systemd-boot.enable = true;

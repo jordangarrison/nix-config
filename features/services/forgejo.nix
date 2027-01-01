@@ -35,7 +35,7 @@
         pending=$(mktemp -d .pending.XXXXXXXX)
         trap 'rm -rf -- "$pending"' EXIT
         archive=forgejo-dump-$(date -u +%Y%m%dT%H%M%S%N).tar.zst
-        ${lib.getExe cfg.package} dump --type ${cfg.dump.type} --tempdir "$pending" --file "$pending/$archive"
+        ${lib.getExe cfg.package} dump --type tar.zst --tempdir "$pending" --file "$pending/$archive"
         zstd -qt "$pending/$archive"
         mv -T --update=none-fail -- "$pending/$archive" "$archive"
         echo "Saved Forgejo dump: $archive"
@@ -63,15 +63,6 @@
         # Git LFS support
         lfs.enable = true;
 
-        # Keep the upstream daily timer. Leave backupDir at the legacy location
-        # so the upstream global tmpfiles rules cannot create a path on Gemini's
-        # unmounted mount point. Disable their cleanup of the old NVMe dumps.
-        dump = {
-          enable = true;
-          type = "tar.zst";
-          age = "-";
-        };
-
         settings = {
           actions = {
             ENABLED = true;
@@ -96,17 +87,35 @@
         };
       };
 
+      # nixpkgs removed `services.forgejo.dump`, so the whole unit is ours.
+      # The old NVMe dumps in /var/lib/forgejo/dump stay; nothing cleans them.
       systemd.services.forgejo-dump = {
-        path = with pkgs; [ util-linux zstd ];
+        description = "forgejo dump";
+        path = [ cfg.package ] ++ (with pkgs; [ util-linux zstd ]);
+        environment = {
+          USER = cfg.user;
+          HOME = cfg.stateDir;
+          FORGEJO_WORK_DIR = cfg.stateDir;
+          FORGEJO_CUSTOM = cfg.customDir;
+        };
         # Let the script fail (and notify) if the optional disk did not mount.
         wants = [ "mnt-gemini.mount" ];
-        after = [ "mnt-gemini.mount" ];
+        after = [ "forgejo.service" "mnt-gemini.mount" ];
         serviceConfig = {
-          WorkingDirectory = lib.mkForce "/";
+          Type = "oneshot";
+          User = cfg.user;
+          WorkingDirectory = "/";
           ExecStartPre = "+${prepareDump}";
-          ExecStart = lib.mkForce "${dump}";
+          ExecStart = "${dump}";
           UMask = "0077";
         };
+      };
+
+      systemd.timers.forgejo-dump = {
+        description = "Forgejo dump timer";
+        partOf = [ "forgejo-dump.service" ];
+        wantedBy = [ "timers.target" ];
+        timerConfig.OnCalendar = "04:31";
       };
 
       security.acme.certs."forgejo.jordangarrison.dev" = {

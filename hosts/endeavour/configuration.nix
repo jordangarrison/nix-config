@@ -105,6 +105,9 @@
       hardware.logitech.wireless.enable = true;
       programs.solaar.enable = true;
 
+      # Start user services (jagpi, hc) at boot, before anyone logs in.
+      users.users.jordangarrison.linger = true;
+
       # Endeavour-specific system packages
       environment.systemPackages = with pkgs;
         [

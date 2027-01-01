@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
     nixos-hardware.url = "github:nixos/nixos-hardware";
     flake-parts = {
@@ -47,7 +47,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     # Linux dictation: keep the release tag explicit; update it and the lock together.
     hex = {
-      url = "github:anomalyco/hex/v3.8.1";
+      url = "github:anomalyco/hex/v3.9.1";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };

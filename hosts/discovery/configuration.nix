@@ -8,6 +8,16 @@
       trilium-desktop hex
     ];
 
+    # Small disk. Sync brings every machine's agent sessions here (11 GB by
+    # January 2027), and Atuin cannot sync shell history without them. So
+    # history stays local on this machine.
+    home = { lib, ... }: {
+      programs.atuin.settings = {
+        auto_sync = false;
+        threads.capture = lib.mkForce false;
+      };
+    };
+
     module = { ... }: {
       imports = [
         ./_hardware-configuration.nix

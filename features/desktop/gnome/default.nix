@@ -36,16 +36,11 @@
     services.gnome.gnome-keyring.enable = true;
     services.gnome.gnome-remote-desktop.enable = true;
 
-    # GNOME desktop settings
-    services.desktopManager.gnome.extraGSettingsOverrides = ''
-      [org.gnome.mutter]
-      experimental-features=['scale-monitor-framebuffer']
-    ''
-    # Desktops/servers: also stop the GNOME session from *attempting* idle
+    # Desktops/servers: stop the GNOME session from *attempting* idle
     # suspend (schema default is 'suspend' after 15 min, even on AC). The
     # systemd.sleep block above already makes the verb fail, but without this
     # gsd-power retries a refused suspend every idle period.
-    + lib.optionalString (config.gbg-config.machine.type == "desktop") ''
+    services.desktopManager.gnome.extraGSettingsOverrides = lib.optionalString (config.gbg-config.machine.type == "desktop") ''
       [org.gnome.settings-daemon.plugins.power]
       sleep-inactive-ac-type='nothing'
       sleep-inactive-battery-type='nothing'

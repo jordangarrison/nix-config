@@ -4,7 +4,7 @@ umask 077
 
 usage() {
   cat <<'EOF'
-Usage: deploy-always-on [--build-only] [--all] [--no-mac] [--yes] [flake]
+Usage: deploy-always-on [--build-only] [--all] [--no-mac] [--boot] [--yes] [flake]
 
 Run on endeavour. Build/check Linux locally and build the Mac over SSH, record
 current systems, then LIVE-TEST discovery, curiosity, perseverance and endeavour.
@@ -15,6 +15,9 @@ Ask once before switching Linux and finally the Mac (interactive password/Homebr
 Otherwise the source must be a clean revision published to the canonical GitHub
 repository, so the Mac builds that exact revision without changing its checkout.
 --all includes Opportunity before Endeavour. Spirit remains manual.
+--boot skips live tests: it installs the new system on each Linux host for its
+next restart, and restarts nothing. Use it for updates that touch the kernel,
+systemd or networking. A failure on one host does not undo the others.
 --yes pre-approves all selected switches after live tests. Mac sudo can still prompt.
 The default flake is the current directory.
 See docs/runbooks/deploy.md for bootstrap and upstream rollback limitations.
@@ -25,6 +28,7 @@ build_only=false
 include_mac=true
 include_opportunity=false
 assume_yes=false
+boot=false
 while (( $# )); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
@@ -32,6 +36,7 @@ while (( $# )); do
     --no-mac) include_mac=false; shift ;;
     --all) include_opportunity=true; shift ;;
     --yes) assume_yes=true; shift ;;
+    --boot) boot=true; shift ;;
     *) break ;;
   esac
 done
@@ -41,6 +46,10 @@ if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
 fi
 if $assume_yes && $build_only; then
   echo '--yes cannot be combined with --build-only.' >&2
+  exit 2
+fi
+if $boot && $build_only; then
+  echo '--boot cannot be combined with --build-only.' >&2
   exit 2
 fi
 flake=${1:-.}
@@ -160,6 +169,46 @@ else
   echo 'Mac excluded by --no-mac; deploying Linux only.'
 fi
 printf '\nRecovery paths saved to %s\n' "$record"
+
+switch_mac() {
+  echo 'Switching Mac last; enter its sudo password in the SSH terminal.'
+  # shellcheck disable=SC2029
+  if ssh -t "${ssh_opts[@]}" "$mac_ssh" \
+    "nh darwin switch '$mac_flake' -H H952L3DPHH --no-nom --no-update-lock-file --elevation-strategy /usr/bin/sudo"; then
+    echo 'Mac switch completed.'
+  else
+    status=$?
+    printf 'ERROR: Mac switch failed (exit %s). Linux switches remain applied; no Linux rollback attempted. Recovery paths: %s\n' "$status" "$record" >&2
+    exit "$status"
+  fi
+}
+
+if $boot; then
+  if ! $assume_yes; then
+    printf '\nInstall on all selected Linux hosts for their next restart (and switch the Mac, if selected)? [y/N] '
+    answer=''
+    read -r answer || true
+    case "$answer" in
+      y|Y|yes|YES) ;;
+      *) echo 'Nothing installed.'; exit 0 ;;
+    esac
+  fi
+  failed=()
+  for i in "${!nodes[@]}"; do
+    # One host per call, so a failure cannot roll back the others. Nothing is
+    # activated now, so there is no live connection to confirm.
+    deploy --skip-checks --boot --magic-rollback false --targets "${targets[$i]}" -- "${nix_args[@]}" \
+      || failed+=("${nodes[$i]}")
+  done
+  if (( ${#failed[@]} )); then
+    printf 'ERROR: not installed on: %s. The other hosts are ready for a restart. Mac not switched.\n' "${failed[*]}" >&2
+    exit 1
+  fi
+  printf 'Installed. Restart each host to use the new system: %s\n' "${nodes[*]}"
+  if $include_mac; then switch_mac; fi
+  exit 0
+fi
+
 cat <<'EOF'
 LIVE TEST: services can restart now. deploy --test changes the system profile
 but does not update the boot loader. Skipping the switch does NOT undo
@@ -184,18 +233,7 @@ fi
 case "$answer" in
   y|Y|yes|YES)
     deploy --skip-checks --targets "${targets[@]}" -- "${nix_args[@]}"
-    if $include_mac; then
-      echo 'Linux switched. Switching Mac last; enter its sudo password in the SSH terminal.'
-      # shellcheck disable=SC2029
-      if ssh -t "${ssh_opts[@]}" "$mac_ssh" \
-        "nh darwin switch '$mac_flake' -H H952L3DPHH --no-nom --no-update-lock-file --elevation-strategy /usr/bin/sudo"; then
-        echo 'Mac switch completed.'
-      else
-        status=$?
-        printf 'ERROR: Mac switch failed (exit %s). Linux switches remain applied; no Linux rollback attempted. Recovery paths: %s\n' "$status" "$record" >&2
-        exit "$status"
-      fi
-    fi
+    if $include_mac; then switch_mac; fi
     ;;
   *)
     printf 'No switch. Live tests remain active; recovery paths: %s\n' "$record"

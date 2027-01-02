@@ -3,19 +3,22 @@ set -euo pipefail
 
 build_only=false
 assume_yes=false
+boot=false
 for arg in "$@"; do
   case "$arg" in
     --no-mac|--all) ;;
     --build-only) build_only=true ;;
     --yes) assume_yes=true ;;
+    --boot) boot=true ;;
     -h|--help)
       cat <<'EOF'
-Usage: deploy-always-on-hc [--all] [--no-mac] [--yes] [--build-only]
+Usage: deploy-always-on-hc [--all] [--no-mac] [--boot] [--yes] [--build-only]
 
 Launch deploy-always-on from committed HEAD on endeavour, ignoring local edits.
 Default: live-test Linux, then ask before switching Linux and the Mac.
 --no-mac skips the Mac. --build-only runs local checks without contacting hosts.
 --all includes Opportunity before Endeavour. Spirit remains manual.
+--boot installs for the next restart instead: no live tests, no restarts.
 --yes pre-approves all selected switches after live tests. Mac sudo can still prompt.
 Attach automatically in a terminal; T3 Code and jagpi print the attach command.
 EOF
@@ -25,6 +28,10 @@ EOF
 done
 if $assume_yes && $build_only; then
   echo '--yes cannot be combined with --build-only.' >&2
+  exit 2
+fi
+if $boot && $build_only; then
+  echo '--boot cannot be combined with --build-only.' >&2
   exit 2
 fi
 

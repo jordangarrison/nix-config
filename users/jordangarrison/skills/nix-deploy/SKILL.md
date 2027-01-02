@@ -14,7 +14,9 @@ description: >-
 2. Follow the runbook's validation and activation path for the requested host.
    For a clear fleet deploy request, verify committed HEAD and use
    `nix run .#deploy-always-on-hc -- --yes` on endeavour. Add `--all` for
-   Opportunity and `--no-mac` for Linux only. If scope or consent is unclear,
+   Opportunity and `--no-mac` for Linux only. Add `--boot` when the update
+   changes the kernel, systemd, or NetworkManager: it installs for the next
+   restart, and each host then needs one. If scope or consent is unclear,
    ask once in chat before launch. Never use `--yes` for build/test-only
    requests or when Jordan wants to inspect before switching. `--yolo` alone
    does not authorize activation. Manual switch gates still apply.

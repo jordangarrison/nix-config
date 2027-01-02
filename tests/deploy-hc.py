@@ -117,8 +117,13 @@ class Launcher(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(run[-4:], ['--', '--all', '--yes', FLAKE])
 
+    def test_boot_is_forwarded_to_pinned_wrapper(self):
+        result, (run,) = self.launch('--all', '--boot', '--yes')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(run[-5:], ['--', '--all', '--boot', '--yes', FLAKE])
+
     def test_no_alternate_source_or_invalid_yes(self):
-        for args in (('.',), ('--yes', '--build-only'), ('--no-mac', '--yes', '--build-only')):
+        for args in (('.',), ('--yes', '--build-only'), ('--boot', '--build-only'), ('--no-mac', '--yes', '--build-only')):
             result, calls = self.launch(*args)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(calls, [])

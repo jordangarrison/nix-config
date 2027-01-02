@@ -18,6 +18,8 @@ with open(os.environ["MOCK_LOG"], "a") as log:
 if name == "nix":
     if args[:2] == ["flake", "metadata"]:
         print(json.dumps({"path": "/nix/store/opportunity-snapshot"}))
+    elif args[:2] == ["flake", "prefetch"]:
+        pass
     elif args[0] == "build":
         sys.exit(int(os.environ.get("BUILD_FAIL", "0")))
     elif args[0] == "eval":

@@ -38,7 +38,9 @@
 
     # Doom caches Emacs' absolute load-path, including Nix store paths, in an
     # init file keyed only by the Emacs version. Rebuild that cache when Nix
-    # changes the store path without changing the version.
+    # changes the store path without changing the version. A new Emacs version
+    # makes Doom ask before it rebuilds packages; --force answers yes, because
+    # nobody can answer during activation.
     home.activation.doomSyncOnEmacsChange = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       doom_cli="${doomDir}/bin/doom"
       doom_init="${doomDir}/.local/etc/@/init.${lib.versions.majorMinor emacs.version}.el"
@@ -57,7 +59,7 @@
             pkgs.gnugrep
             pkgs.gnused
           ]}:$PATH" \
-          "$doom_cli" sync -U
+          "$doom_cli" sync -U --force
         then
           echo "Doom sync failed; Emacs daemon may not start" >&2
         fi

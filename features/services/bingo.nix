@@ -4,7 +4,13 @@
 
     services.bingo = {
       enable = true;
-      package = inputs.bingo.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      # Bingo's own nix/package.nix has a wrong pnpm hash, so it does not build.
+      # Remove this override when `nix build github:jordangarrison/bingo` works.
+      package = inputs.bingo.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+        pnpmDeps = old.pnpmDeps.overrideAttrs {
+          outputHash = "sha256-C7ORu72OIFLFA/mw94wbxn2BSF6yEl4pox/KyfparEY=";
+        };
+      });
       host = "bingo.garrisonsbygrace.com";
       listenAddress = "127.0.0.1";
       port = 4003;

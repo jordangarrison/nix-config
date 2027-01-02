@@ -11,7 +11,7 @@ upstream app; see `packages/hex-bin/README.md`.
 
 ## Ownership and updates
 
-`flake.nix` pins `anomalyco/hex` to **v3.8.1**; `flake.lock` fixes its revision.
+`flake.nix` pins `anomalyco/hex` to **v3.9.1**; `flake.lock` fixes its revision.
 The upstream Home Manager module owns the package and `hex.service`, scoped to
 `graphical-session.target`. It waits for the session display and uses private
 user data at `~/.local/share/hex`. No root daemon or new device permissions.
@@ -82,6 +82,6 @@ Before a switch, stop any active recording. Use the repository's guarded
 build → test → approved switch flow; this change does not apply itself.
 
 Upstream references at the pinned release:
-- https://github.com/anomalyco/hex/blob/v3.8.1/docs/nix.md
-- https://github.com/anomalyco/hex/blob/v3.8.1/docs/linux.md
-- https://github.com/anomalyco/hex/blob/v3.8.1/nix/hm-module.nix
+- https://github.com/anomalyco/hex/blob/v3.9.1/docs/nix.md
+- https://github.com/anomalyco/hex/blob/v3.9.1/docs/linux.md
+- https://github.com/anomalyco/hex/blob/v3.9.1/nix/hm-module.nix

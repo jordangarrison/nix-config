@@ -43,7 +43,8 @@ let
   });
 in
 python3Packages.buildPythonApplication (finalAttrs: {
-  pname = "freehand";
+  # The PyPI name: nixpkgs checks that the two match.
+  pname = "freehand-ai";
   version = "0.1.6";
   pyproject = true;
 

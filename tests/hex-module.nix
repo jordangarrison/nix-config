@@ -21,7 +21,7 @@ let
     unlistedInstallsNoHex = !(lib.any (pkg: lib.getName pkg == lib.getName enabled.programs.hex.package)
       (home "voyager").home.packages);
     enabledInstallsHex = lib.elem enabled.programs.hex.package enabled.home.packages;
-    pinnedRelease = enabled.programs.hex.package.version == "3.8.1";
+    pinnedRelease = enabled.programs.hex.package.version == "3.9.1";
     graphicalSessionOnly = service.Install.WantedBy == [ "graphical-session.target" ]
       && service.Unit.PartOf == [ "graphical-session.target" ]
       && service.Unit.After == [ "graphical-session.target" ];

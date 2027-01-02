@@ -2,7 +2,7 @@
 # can. More keys are in neovim-keymaps.nix.
 { inputs, ... }: {
   features.shell.home = {
-    imports = [ inputs.nvf.homeManagerModules.default ];
+    imports = [ inputs.nvf.homeModules.default ];
 
     # Most settings are documented in the nvf appendix.
     programs.nvf = {
@@ -125,9 +125,11 @@
         };
         theme = {
           enable = true;
-          name = "rose-pine";
-          style = "main";
-          transparent = true;
+          default = "rose-pine";
+          themes.rose-pine = {
+            enable = true;
+            setupOpts = { style = "main"; transparent = true; };
+          };
         };
         visuals = {
           indent-blankline.enable = true; # doom indent-guides

@@ -15,15 +15,20 @@
     { self }:
     let
       stubFor = system: rec {
-        jagpi = derivation {
-          name = "jagpi-stub";
-          inherit system;
-          builder = "/bin/sh";
-          args = [
-            "-c"
-            "echo ci-stub > $out"
-          ];
-        };
+        jagpi =
+          derivation {
+            name = "jagpi-stub";
+            inherit system;
+            builder = "/bin/sh";
+            args = [
+              "-c"
+              "echo ci-stub > $out"
+            ];
+          }
+          // {
+            # For lib.getExe, as in the real package.
+            meta.mainProgram = "jagpi";
+          };
         default = jagpi;
         claude-bridge =
           derivation {

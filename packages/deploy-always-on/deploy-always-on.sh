@@ -69,6 +69,8 @@ fi
 # checkout is edited or an input changes while the operator checks services.
 metadata=$(nix flake metadata --json --no-update-lock-file "$flake")
 snapshot=$(jq -er '.path | select(startswith("/nix/store/"))' <<< "$metadata")
+# Since Nix 2.35, metadata prints this path without creating it.
+nix flake prefetch "$flake" >/dev/null
 mac_ssh=jordan.garrison@h952l3dphh
 if $include_mac && ! $build_only; then
   rev=$(jq -r '.revision // empty' <<< "$metadata")

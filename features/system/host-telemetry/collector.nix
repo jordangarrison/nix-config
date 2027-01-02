@@ -46,7 +46,7 @@ let
             compression = "gzip";
             timeout = "15s";
             sending_queue = { enabled = true; queue_size = 128; num_consumers = 2; };
-            retry_on_failure = { enabled = true; initial_interval = "5s"; max_interval = "30s"; max_elapsed_time = "300s"; };
+            retry_on_failure = { enabled = true; initial_interval = "5s"; max_interval = "30s"; max_elapsed_time = "900s"; };
           };
         } // cfg.exporters;
         service.telemetry.metrics.level = "none";

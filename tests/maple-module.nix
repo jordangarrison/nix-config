@@ -41,6 +41,9 @@ let
     noLoopbackProvisioner = !(cfg.systemd.services ? maple-volume);
     noAutomaticWipe = cfg.services.maple.onDirtyStore == "fail";
     defaultRetention = cfg.services.maple.extraArgs == [ ];
+    nightlyRetention = cfg.systemd.timers.maple-retention.timerConfig.OnCalendar == "01:00"
+      && lib.hasInfix "trim --namespace t3code 7d" cfg.systemd.services.maple-retention.script
+      && cfg.systemd.services.maple-retention.serviceConfig.User == "maple";
     checkpointsEnabled = cfg.services.maple.checkpointInterval == "30m";
     https = proxy.forceSSL && proxy.useACMEHost == "maple.jordangarrison.dev";
     sharedListenersPreserved = proxy.listen == [ ];

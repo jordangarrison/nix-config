@@ -45,6 +45,8 @@ flock -n 9 || { echo 'Another opportunity deployment is running.' >&2; exit 1; }
 # checkout is edited or an input changes while the operator checks services.
 metadata=$(nix flake metadata --json --no-update-lock-file "$flake")
 snapshot=$(jq -er '.path | select(startswith("/nix/store/"))' <<< "$metadata")
+# Since Nix 2.35, metadata prints this path without creating it.
+nix flake prefetch "$flake" >/dev/null
 printf 'Building immutable snapshot for opportunity: %s\n' "$snapshot"
 nix_args=(--no-update-lock-file --option builders '')
 nix build --no-link \

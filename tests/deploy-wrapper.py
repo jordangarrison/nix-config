@@ -35,6 +35,8 @@ elif name == "nix":
         if remote and os.environ.get("MISSING_HASH"):
             metadata["locked"].pop("narHash")
         print(json.dumps(metadata))
+    elif args[:2] == ["flake", "prefetch"]:
+        pass
     elif args[0] == "build":
         sys.exit(int(os.environ.get("BUILD_FAIL", "0")))
     elif args[0] == "eval":
@@ -225,6 +227,8 @@ class DeploymentGates(unittest.TestCase):
         self.assertEqual(len([c for c in calls if c[0] == "deploy"]), 2)
         self.assertFalse(any("jordan.garrison@h952l3dphh" in c for c in calls))
         self.assertEqual(len([c for c in calls if c[:3] == ["nix", "flake", "metadata"]]), 1)
+        nix = [c[1:3] for c in calls if c[0] == "nix"]
+        self.assertLess(nix.index(["flake", "prefetch"]), nix.index(["build", "--no-link"]))
         self.assertIn("Mac excluded by --no-mac", result.stdout)
         for call in (c for c in calls if c[0] == "deploy"):
             index = call.index("--targets")

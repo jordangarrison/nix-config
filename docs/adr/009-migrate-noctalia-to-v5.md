@@ -11,8 +11,9 @@ TOML settings, and no import of v4 settings.
 
 ## Decision
 
-1. **Pin a release tag** (`v5.8.0`). nixpkgs has only 5.2.1. Config keys are
-   renamed between releases, so an update should be deliberate.
+1. **Pin a release tag** (`v5.8.0`). nixpkgs has the same version since December
+   2026, but there it moves with every nixpkgs update. Config keys are renamed
+   between releases, so an update should be deliberate.
 2. **Use Home Manager's `programs.noctalia` module** with the package from the
    flake input. The input's own module replaces it by file path, which broke
    evaluation when Home Manager moved the file.

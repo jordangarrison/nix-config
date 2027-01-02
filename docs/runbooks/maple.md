@@ -69,7 +69,13 @@ estimate was 5–30 GB, **not a measured limit**; recheck actual growth after
 adding sources. Checkpoints and rollups can add more. No size cap is configured
 on the dedicated drive.
 
-Keep the bundled schema TTLs: raw traces/logs expire after **30 days**, raw
+The noisy sources are deleted early by `maple-retention.timer`, every night at
+01:00 (`features/services/maple/retention.nix`): **T3 Code after 7 days**,
+**Executor, the system journal, and nginx access logs after 14 days**. This
+removes their dashboard history too. Maple accepts no data during each delete
+(about 4 minutes); collectors retry for 15 minutes.
+
+Everything else keeps the bundled schema TTLs: raw traces/logs expire after **30 days**, raw
 metrics after **90 days**; derived tables have their own, sometimes longer,
 TTLs. Expiry occurs during ClickHouse merges, not immediately at the age
 boundary. `--minimum-raw-telemetry-retention-days` only **lengthens** retention
@@ -78,6 +84,7 @@ boundary. `--minimum-raw-telemetry-retention-days` only **lengthens** retention
 Check usage after deployment:
 
 ```sh
+journalctl -u maple-retention --since yesterday
 sudo du -sh /mnt/gemini/maple
 df -h /mnt/gemini
 systemctl status maple var-lib-maple.mount mnt-gemini.mount

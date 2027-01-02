@@ -28,11 +28,6 @@ elif cmd == "wpctl":
     else:
         with (root / "wpctl.log").open("a") as out:
             out.write(" ".join(args) + "\n")
-elif cmd == "noctalia-shell":
-    if os.environ.get("FAIL_TOAST"):
-        sys.exit(1)
-    with (root / "toast.log").open("a") as out:
-        out.write(args[-1] + "\n")
 elif cmd == "notify-send":
     with (root / "notify.log").open("a") as out:
         out.write(" ".join(args) + "\n")
@@ -83,7 +78,7 @@ class AudioSwitchTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         binary = self.root / "bin"
         binary.mkdir()
-        for name in ("pw-dump", "wpctl", "noctalia-shell", "notify-send"):
+        for name in ("pw-dump", "wpctl", "notify-send"):
             fake = binary / name
             fake.write_text(FAKE.replace("#!/usr/bin/env python3", f"#!{sys.executable}", 1))
             fake.chmod(0o755)
@@ -110,42 +105,24 @@ class AudioSwitchTests(unittest.TestCase):
         path = self.root / name
         return path.read_text().splitlines() if path.exists() else []
 
-    def toasts(self):
-        return [json.loads(line) for line in self.lines("toast.log")]
+    def assert_notified(self, urgency, title, body):
+        [line] = self.lines("notify.log")
+        self.assertTrue(line.startswith(f"-u {urgency} "), line)
+        self.assertTrue(line.endswith(f" {title} {body}"), line)
 
-    def test_toggle_from_dell_switches_to_earphones_with_toast(self):
+    def test_toggle_from_dell_switches_to_earphones(self):
         self.set_default_sink(95)
         result = self.run_switch()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.lines("wpctl.log"), ["set-default 77", "set-default 83"])
-        self.assertEqual(self.toasts(), [{
-            "title": "Audio Switched",
-            "body": "Earphones (Starship + C920)",
-            "icon": "ear",
-            "type": "notice",
-            "duration": 2500,
-        }])
-        self.assertEqual(self.lines("notify.log"), [])
+        self.assert_notified("normal", "Audio Switched", "Earphones (Starship + C920)")
 
-    def test_toggle_from_starship_switches_to_headphones_with_toast(self):
+    def test_toggle_from_starship_switches_to_headphones(self):
         self.set_default_sink(77)
         result = self.run_switch("toggle")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.lines("wpctl.log"), ["set-default 95", "set-default 129"])
-        self.assertEqual(self.toasts(), [{
-            "title": "Audio Switched",
-            "body": "Headphones (Dell HR024)",
-            "icon": "headset",
-            "type": "notice",
-            "duration": 2500,
-        }])
-
-    def test_falls_back_to_notify_send_when_toast_fails(self):
-        self.set_default_sink(77)
-        result = self.run_switch(FAIL_TOAST="1")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.toasts(), [])
-        self.assertTrue(any("Headphones (Dell HR024)" in line for line in self.lines("notify.log")))
+        self.assert_notified("normal", "Audio Switched", "Headphones (Dell HR024)")
 
     def test_toggle_from_other_sink_switches_to_headphones(self):
         self.set_default_sink(54)
@@ -164,7 +141,7 @@ class AudioSwitchTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.lines("wpctl.log"), [])
         self.assertIn("missing input (Dell HR024)", result.stderr)
-        self.assertEqual(self.toasts()[0]["type"], "error")
+        self.assert_notified("critical", "Audio Switch Failed", "Missing input (Dell HR024)")
 
     def test_unknown_profile_exits_with_usage(self):
         result = self.run_switch("speakers")

@@ -49,22 +49,8 @@
   };
 
   features.niri.homeLinux = { pkgs, ... }: {
-    # Clipboard services via Home Manager (systemd-managed)
-    services.cliphist = {
-      enable = true;
-      allowImages = true;
-      systemdTargets = [ "graphical-session.target" ];
-    };
-
-    # Clipboard persistence - fixes focus-change paste issue
-    services.wl-clip-persist = {
-      enable = true;
-      clipboardType = "regular";
-      systemdTargets = [ "graphical-session.target" ];
-    };
-
     # Packages needed for niri desktop environment
-    # (noctalia-shell is added automatically by programs.noctalia-shell)
+    # (Noctalia, with its clipboard history, is in ./noctalia.nix)
     home.packages = with pkgs; [
       # Focus Fox - terminal pomodoro timer
       inputs.focus-fox.packages.${pkgs.stdenv.hostPlatform.system}.default

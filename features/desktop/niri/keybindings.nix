@@ -31,18 +31,17 @@
         ];
         "Mod+Shift+F".action.spawn = "nautilus";
         "Mod+Space".action.spawn = [
-          "noctalia-shell"
-          "ipc"
-          "call"
+          "noctalia"
+          "msg"
+          "panel-toggle"
           "launcher"
-          "toggle"
         ];
         "Mod+Semicolon".action.spawn = [
-          "noctalia-shell"
-          "ipc"
-          "call"
+          "noctalia"
+          "msg"
+          "panel-toggle"
           "launcher"
-          "emoji"
+          "/emo "
         ];
 
         # Which-key menu (D for discover)
@@ -152,18 +151,21 @@
         # ================
         # SYSTEM
         # ================
-        "Mod+Ctrl+Alt+L".action.spawn = [
-          "noctalia-shell"
-          "ipc"
-          "call"
-          "lockScreen"
-          "lock"
-        ];
+        # If Noctalia restarts while locked, niri stays locked on a red screen.
+        # Locking again brings back the password box.
+        "Mod+Ctrl+Alt+L" = {
+          allow-when-locked = true;
+          action.spawn = [
+            "noctalia"
+            "msg"
+            "session"
+            "lock"
+          ];
+        };
         "Mod+C".action.spawn = [
-          "noctalia-shell"
-          "ipc"
-          "call"
-          "launcher"
+          "noctalia"
+          "msg"
+          "panel-toggle"
           "clipboard"
         ];
         "Mod+Shift+C".action.spawn = [

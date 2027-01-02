@@ -1,9 +1,7 @@
 # What starts with a niri session, and when the screen locks.
 {
-  features.niri.homeLinux = { config, lib, osConfig ? null, ... }:
+  features.niri.homeLinux = { lib, osConfig ? null, ... }:
     let
-      wallpapersPath = "${config.home.homeDirectory}/dev/jordangarrison/nix-config/users/jordangarrison/wallpapers";
-
       # Get hostname from osConfig if available (NixOS), otherwise use null
       hostname = if osConfig != null then osConfig.networking.hostName else null;
 
@@ -16,14 +14,14 @@
         "-w"
         "timeout"
         "300"
-        "noctalia-shell ipc call lockScreen lock"
+        "noctalia msg session lock"
         "timeout"
         "600"
         "niri msg action power-off-monitors"
         "resume"
         "niri msg action power-on-monitors"
         "before-sleep"
-        "noctalia-shell ipc call lockScreen lock"
+        "noctalia msg session lock"
       ]
       ++ (
         if isLaptop then
@@ -45,13 +43,12 @@
             command = [
               "swaybg"
               "-i"
-              "${wallpapersPath}/a_mountain_range_with_snow_on_top.jpeg"
+              "${../../../users/jordangarrison/wallpapers/a_mountain_range_with_snow_on_top.jpeg}"
               "-m"
               "fill"
             ];
           }
-          # Noctalia shell is managed via systemd.user.services.noctalia-shell
-          # (see ./noctalia.nix) so it self-heals across package upgrades.
+          # Noctalia is the noctalia.service user unit (see ./noctalia.nix).
           # niri-flake supplies the KDE polkit agent.
           # GNOME Keyring (for secrets/passwords - needed by Signal, etc.)
           {

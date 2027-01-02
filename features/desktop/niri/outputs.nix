@@ -94,7 +94,14 @@
               else
                 "eDP-1"; # fallback
           in
-          lib.genAttrs (map toString (lib.range 1 10)) (_: { open-on-output = primaryOutput; });
+          # Niri creates workspaces in key order, so pad the keys: "10" would
+          # sort before "2".
+          lib.listToAttrs (map
+            (n: lib.nameValuePair (lib.fixedWidthNumber 2 n) {
+              name = toString n;
+              open-on-output = primaryOutput;
+            })
+            (lib.range 1 10));
       };
     };
 }

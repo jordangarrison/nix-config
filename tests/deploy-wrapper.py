@@ -62,7 +62,8 @@ elif name == "ssh":
     else:
         print("invalid" if os.environ.get("BAD_PATH") else "/nix/store/old-nixos-system")
 elif name == "deploy":
-    if (("--test" in args and os.environ.get("TEST_FAIL"))
+    if (os.environ.get("BOOT_FAIL", "none") in args[args.index("--targets") + 1]
+            or ("--test" in args and os.environ.get("TEST_FAIL"))
             or ("--test" not in args and os.environ.get("LINUX_SWITCH_FAIL"))):
         sys.exit(1)
 else:
@@ -186,6 +187,36 @@ class DeploymentGates(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(["--test" in c for c in calls if c[0] == "deploy"], [True])
 
+    def test_boot_installs_each_host_alone_without_live_tests(self):
+        targets = FLEET_TARGETS[:-1] + ["/nix/store/fleet-snapshot#opportunity.system", FLEET_TARGETS[-1]]
+        result, calls, _ = self.run_wrapper(["--all", "--boot", "--yes"])
+        self.assertEqual(result.returncode, 0, result.stdout)
+        deploys = [c for c in calls if c[0] == "deploy"]
+        self.assertEqual([c[c.index("--targets") + 1:c.index("--")] for c in deploys], [[t] for t in targets])
+        for call in deploys:
+            self.assertIn("--boot", call)
+            self.assertNotIn("--test", call)
+            self.assertEqual(call[call.index("--magic-rollback") + 1], "false")
+        self.assertFalse(any("reboot" in arg for c in calls for arg in c))
+        self.assertTrue(calls[-1][-1].startswith("nh darwin switch "))
+
+    def test_boot_failure_spares_other_hosts_but_blocks_the_mac(self):
+        result, calls, _ = self.run_wrapper(["--all", "--boot", "--yes"], BOOT_FAIL="opportunity")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len([c for c in calls if c[0] == "deploy"]), 5)
+        self.assertIn("not installed on: opportunity.", result.stdout)
+        self.assertFalse(any(c[-1].startswith("nh darwin switch ") for c in calls))
+
+    def test_boot_asks_first(self):
+        for answer in (b"n\n", b"\x04"):
+            result, calls, _ = self.run_wrapper(["--boot"], answer=answer)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(result.stdout.count("[y/N]"), 1)
+            self.assertFalse(any(c[0] == "deploy" for c in calls))
+            self.assertFalse(any(c[-1].startswith("nh darwin switch ") for c in calls))
+        result, calls, _ = self.run_wrapper(["--boot", "--no-mac"], answer=b"y\n")
+        self.assertEqual(len([c for c in calls if c[0] == "deploy"]), 4, result.stdout)
+
     def test_declining_or_eof_never_switches(self):
         for answer in (b"n\n", b"\n", b"\x04", b"no\n"):
             with self.subTest(answer=answer):
@@ -274,6 +305,7 @@ class DeploymentGates(unittest.TestCase):
     def test_wrong_machine_and_unknown_options_fail_closed(self):
         for args, overrides in (((), {"MOCK_HOST": "discovery"}),
                                 (("--yes", "--build-only"), {}), (("--unknown",), {}),
+                                (("--boot", "--build-only"), {}),
                                 (("--no-mac", "--build-only", "--yes"), {}),
                                 ((".", "extra"), {})):
             with self.subTest(args=args, overrides=overrides):

@@ -34,6 +34,21 @@ nix run .#deploy-always-on-hc -- --all --yes         # Include Mac
 nix run .#deploy-always-on-hc -- --all --no-mac --yes # Linux only
 ```
 
+**Use `--boot` for large updates**: a new kernel, systemd, or NetworkManager.
+
+```bash
+nix run .#deploy-always-on-hc -- --all --boot --yes
+```
+
+It installs the new system on each Linux host for its next restart. There is no
+live test, and it restarts nothing. Restart each host yourself and check it. To
+go back, choose the previous generation in the boot menu. Hosts are independent:
+if one fails, the others keep the new system, and the Mac is not switched.
+
+A live switch is wrong for these updates. On 2027-01-01 it stopped Opportunity's
+Wi-Fi for over a minute, deploy-rs lost the connection, and **all** hosts were
+rolled back.
+
 **Fleet approval:** A clear request to deploy the fleet authorizes live tests
 and switches for that run's selected hosts. Use `--yes` even if Jordan did not
 spell out the flag. If the intended revision, hosts or permission to switch
@@ -47,7 +62,7 @@ pass. Mac sudo and Homebrew may still need human input.
 
 For an explicit flake or to include local edits in Linux development, the
 original foreground command is still available:
-`nix run .#deploy-always-on -- [--build-only] [--all] [--no-mac] [flake]`. Use it only
+`nix run .#deploy-always-on -- [--build-only] [--all] [--no-mac] [--boot] [flake]`. Use it only
 in a terminal that will survive activation. The hc launcher accepts flags only.
 
 ## Deploy from T3 Code or jagpi

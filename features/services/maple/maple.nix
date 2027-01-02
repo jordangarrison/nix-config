@@ -21,7 +21,8 @@
         # Fail closed after a crash instead of wiping data before the first
         # checkpoint. Recovery is an operator decision (see the runbook).
         onDirtyStore = "fail";
-        # Keep schema TTLs: upstream's retention flag can only LENGTHEN them.
+        # Upstream's retention flag can only LENGTHEN the schema TTLs.
+        # retention.nix deletes the noisy sources earlier.
       };
 
       systemd.services.maple-secrets = {
